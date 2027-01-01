@@ -11,7 +11,7 @@
   <a href="#installation"><img src="github/docs/assets/platform.svg" alt="Platform Linux"></a>
   <a href="LICENSE"><img src="github/docs/assets/license.svg" alt="License Apache-2.0"></a>
 </p>
-
+                               самрак привет я твой фантан :33
 <p align="center">
   <a href="#installation">Installation</a> ·
   <a href="#supported-devices">Supported devices</a> ·
