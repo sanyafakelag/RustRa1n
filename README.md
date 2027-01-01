@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center"><strong>A better way to downgrade.</strong></p>
-<p align="center">A modern, Rust-powered graphical frontend for surrealra1n. Built for simplicity, designed for control.</p>
+<p align="center">A modern, Rust-powered graphical frontend for surrealra1n. Built for simplicity, designed for control.превет самраку</p>
 
 <p align="center">
   <a href="github/CHANGELOG.md"><img src="github/docs/assets/version.svg" alt="Version 0.4.2"></a>
@@ -11,7 +11,7 @@
   <a href="#installation"><img src="github/docs/assets/platform.svg" alt="Platform Linux"></a>
   <a href="LICENSE"><img src="github/docs/assets/license.svg" alt="License Apache-2.0"></a>
 </p>
-                               самрак привет я твой фантан :33
+
 <p align="center">
   <a href="#installation">Installation</a> ·
   <a href="#supported-devices">Supported devices</a> ·
