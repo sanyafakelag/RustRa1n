@@ -26,6 +26,7 @@ RustRa1n brings device identification, firmware checks and guided sessions into 
 
 > [!WARNING]
 > Restoring or downgrading can erase your data. Make a verified backup before proceeding. A tethered installation may require a computer to boot again.
+> You need to download [surrealra1n](https://github.com/pwnerblu/surrealra1n) by yourself
 
 ## Features
 
