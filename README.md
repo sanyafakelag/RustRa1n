@@ -11,7 +11,7 @@
   <a href="#installation"><img src="github/docs/assets/platform.svg" alt="Platform Linux"></a>
   <a href="LICENSE"><img src="github/docs/assets/license.svg" alt="License Apache-2.0"></a>
 </p>
-helo sqmrak :3
+
 <p align="center">
   <a href="#installation">Installation</a> ·
   <a href="#supported-devices">Supported devices</a> ·
@@ -126,9 +126,9 @@ Proposed priorities for future work
 
 ## Credits
 
-RustRa1n is an independent graphical frontend for [surrealra1n](https://github.com/pwnerblu/surrealra1n). It is not affiliated with Apple.
+етот софтваре являеться оберткой surrealra1n и не как не связан с апле
 
-- [sanyafakelag](https://github.com/sanyafakelag) — Creator & Developer of [RustRa1n](https://github.com/sanyafakelag/RustRa1n).
+- [sanyafakelag](https://github.com/sanyafakelag) — Creator & Developer
 - [pwnerblu](https://github.com/pwnerblu) — Original surrealra1n Developer.
 - [surrealra1n contributors](https://github.com/pwnerblu/surrealra1n/graphs/contributors) — Upstream Development & Research.
 - [sqmrak](https://github.com/sqmrak) — UI Inspiration ([rust-ios-kit](https://github.com/sqmrak/rust-ios-kit)).
