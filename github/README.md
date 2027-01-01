@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="docs/assets/logo.svg"><img src="docs/assets/banner.svg" width="100%" alt="RustRa1n"></a>
+  <a href="docs/assets/logo.svg"><img src="docs/assets/banner.png" width="100%" alt="RustRa1n"></a>
 </h1>
 
 <p align="center"><strong>A better way to downgrade.</strong></p>
