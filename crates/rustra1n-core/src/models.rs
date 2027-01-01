@@ -157,6 +157,23 @@ pub struct DeviceInfo {
     pub supports_touch6_ios13_14: bool,
 }
 
+impl DeviceInfo {
+    /// Recovery queries can return a padded ECID and omit the model.
+    pub fn same_device(&self, other: &Self) -> bool {
+        fn id(d: &DeviceInfo) -> Option<u64> {
+            let raw = d.ecid.as_deref()?;
+            let hex = raw
+                .strip_prefix("0x")
+                .or_else(|| raw.strip_prefix("0X"))
+                .unwrap_or(raw);
+            u64::from_str_radix(hex, 16).ok().filter(|v| *v != 0)
+        }
+        id(self).is_some()
+            && id(self) == id(other)
+            && (other.product_type.is_none() || self.product_type == other.product_type)
+    }
+}
+
 impl Default for DeviceInfo {
     fn default() -> Self {
         Self {
@@ -364,6 +381,7 @@ pub enum OperationState {
     Idle,
     Running,
     WaitingForUser,
+    BackendExited,
     Succeeded,
     Failed,
     Cancelled,
@@ -375,6 +393,7 @@ impl OperationState {
             OperationState::Idle => "Idle",
             OperationState::Running => "Running",
             OperationState::WaitingForUser => "Waiting for Input",
+            OperationState::BackendExited => "Backend exited normally",
             OperationState::Succeeded => "Completed",
             OperationState::Failed => "Failed",
             OperationState::Cancelled => "Cancelled",

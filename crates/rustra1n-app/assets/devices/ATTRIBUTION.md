@@ -1,6 +1,24 @@
-# Device Mockup Assets — Attribution & License
+# Local device renders
 
-All realistic front-view device frames in this directory are derived from:
+## RustRa1n 0.4.1 artwork · Apache-2.0
+
+Original transparent front elevations for the following filename prefixes, in every bundled finish.
+
+- `iphone5s`, `iphone6`, `iphone6plus`, `iphone8`, `iphone8plus`, `iphonese2`, `iphonexs`, `iphonexsmax`, `iphone14pro`, `iphone14promax`
+- `ipodtouch6`, `ipadair`, `ipadair2`, `ipadair3`, `ipadmini2`, `ipadmini3`, `ipadmini4`, `ipadmini5`
+
+Source and model dimensions are in [device-renders.mjs](../../tools/device-renders.mjs).
+The artwork is distributed under the [project license](../../../../LICENSE).
+To reproduce these PNGs, run `node tools/device-renders.mjs` from the application crate with rsvg-convert installed.
+The build uses checked-in images. Display apertures, highlights, button positions and finishes are illustrative.
+No Apple photos or third-party artwork are incorporated in these new renders.
+
+Dimensional references include Apple's [5s](https://support.apple.com/en-us/111973), [6 Plus](https://support.apple.com/en-lb/111940), [8 Plus](https://support.apple.com/en-us/111950), [XS](https://support.apple.com/en-us/111881), [XS Max](https://support.apple.com/en-gb/111880), [14 Pro](https://support.apple.com/en-by/111849), [14 Pro Max](https://support.apple.com/en-us/111846), [iPod touch](https://support.apple.com/en-my/112023), [Air 2](https://support.apple.com/en-gu/112017), [Air 3](https://support.apple.com/en-kw/111939), [mini 2](https://support.apple.com/en-mo/112019), [mini 3](https://support.apple.com/en-am/112018), [mini 4](https://support.apple.com/en-is/112002) and [mini 5](https://support.apple.com/en-in/111904) specifications.
+The [14 Pro](https://everymac.com/ultimate-mac-lookup/?identify=iPhone15%2C2) and [14 Pro Max](https://everymac.com/ultimate-mac-lookup/?identify=iPhone15%2C3) identifiers are visual-only.
+
+## Existing MIT artwork and historical credits
+
+The iPhone X, XR, 11 family and iPad 8/9 retain existing renders. The unused classic iPad images remain in the source tree. Historical processing notes below refer to earlier releases.
 
 - **Repository:** https://github.com/pixelsign/html5-device-mockups
 - **License:** MIT License

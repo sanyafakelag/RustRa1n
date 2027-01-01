@@ -16,7 +16,7 @@ Item {
         anchors.bottomMargin: 8
         spacing: 1
         Repeater {
-            model: [["overview", "Overview", "overview"], ["ipsw", "IPSW", "ipsw"], ["downgrade", "Downgrade", "downgrade"], ["boot", "Boot", "boot"], ["restore", "Restore", "restore"], ["sshrd", "Ramdisk", "sshrd"], ["operation", "Console", "activity"], ["tools", "Tools", "tools"], ["settings", "Settings", "settings"]]
+            model: [["overview", "Overview", "overview"], ["ipsw", "IPSW", "ipsw"], ["downgrade", "Downgrade", "downgrade"], ["boot", "Boot", "boot"], ["restore", "Restore", "restore"], ["sshrd", "Ramdisk", "sshrd"], ["operation", appWindow.guidedKey ? "Progress" : "Advanced Logs", "activity"], ["tools", "Tools", "tools"], ["settings", "Settings", "settings"]]
             AbstractButton {
                 id: tab
                 required property var modelData
@@ -47,16 +47,17 @@ Item {
                             border.color: theme.accent
                             Behavior on width {
                                 NumberAnimation {
-                                    duration: 220
+                                    duration: theme.motion(220)
                                     easing.type: Easing.OutCubic
                                 }
                             }
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: 170
+                                    duration: theme.motion(170)
                                 }
                             }
                             Ripple {
+                                visible: !theme.reducedMotion
                                 anchors.fill: parent
                                 clip: true
                                 clipRadius: parent.radius
@@ -85,7 +86,7 @@ Item {
                             text: tab.text
                             visible: !rail.dense
                             color: tab.selected ? theme.accent : theme.textSecondary
-                            font.pixelSize: 12
+                            font.pixelSize: tab.index === 6 && !appWindow.guidedKey ? 11 : 12
                             font.weight: tab.selected ? Font.Bold : Font.Medium
                         }
                     }

@@ -41,9 +41,10 @@ Flickable {
             }
             Item { Layout.fillWidth: true }
             AppButton {
-                text: "DFU Guide"
+                text: "DFU guide"
                 iconName: "info"
                 compact: true
+                enabled: !controller.operation_critical
                 onClicked: root.openDfuGuide()
             }
         }
@@ -101,7 +102,8 @@ Flickable {
                 Layout.fillWidth: true
                 Item { Layout.fillWidth: true }
                 AppButton {
-                    text: "Start SHSH Restore"
+                    text: "Review SHSH restore"
+                    hint: "Review the target IPSW and ticket before confirming data loss."
                     iconName: "restore"
                     variant: "danger"
                     enabled: appWindow.allowed("restore_blobs")
@@ -124,7 +126,8 @@ Flickable {
                 Layout.fillWidth: true
                 Text { text: appWindow.reason("restore_a7_1033"); color: theme.textSecondary; Layout.fillWidth: true; wrapMode: Text.Wrap }
                 AppButton {
-                    text: "Launch A7 10.3.3 OTA"
+                    text: "Review A7 restore"
+                    hint: "Check the iOS 10.3.3 OTA restore and erase warning."
                     iconName: "restore"
                     enabled: appWindow.allowed("restore_a7_1033")
                     onClicked: root.requestConfirm(
@@ -139,7 +142,7 @@ Flickable {
         // Special Device Flows
         SectionCard {
             Layout.fillWidth: true
-            title: "Special Device Flows (Upstream surrealra1n)"
+            title: "Additional device options"
             subtitle: "Note: Both iPad mini 4 iPadOS 16/17 and iPod touch 6 iOS 13/14 upgrades require macOS in upstream surrealra1n.sh."
 
             RowLayout {

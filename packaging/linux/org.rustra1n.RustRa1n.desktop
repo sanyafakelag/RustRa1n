@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RustRa1n
+GenericName=iOS Device Manager
+Comment=Inspect device information and manage surrealra1n sessions
+Icon=org.rustra1n.RustRa1n
+Exec=rustra1n
+Terminal=false
+StartupWMClass=RustRa1n
+Categories=Utility;Qt;
+Keywords=iOS;iPhone;iPad;iPod;IPSW;surrealra1n;

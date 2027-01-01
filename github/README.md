@@ -6,7 +6,7 @@
 <p align="center">A modern, Rust-powered graphical frontend for surrealra1n. Built for simplicity, designed for control.</p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="docs/assets/version.svg" alt="Version 0.3.0-alpha"></a>
+  <a href="CHANGELOG.md"><img src="docs/assets/version.svg" alt="Version 0.4.2"></a>
   <a href="../Cargo.toml"><img src="docs/assets/language.svg" alt="Language Rust"></a>
   <a href="#installation"><img src="docs/assets/platform.svg" alt="Platform Linux"></a>
   <a href="../LICENSE"><img src="docs/assets/license.svg" alt="License Apache-2.0"></a>
@@ -25,7 +25,7 @@
 RustRa1n brings device identification, firmware checks and guided sessions into one Linux desktop application. The interface uses Rust, Qt 6 / QML and CXX-Qt 0.10. The original [surrealra1n](https://github.com/pwnerblu/surrealra1n) runs separately in a pseudo-terminal and performs the device operations.
 
 > [!WARNING]
-> This is alpha software. Restoring or downgrading can erase your data. Make a verified backup before proceeding. A tethered installation may require a computer to boot again.
+> Restoring or downgrading can erase your data. Make a verified backup before proceeding. A tethered installation may require a computer to boot again.
 
 ## Features
 
@@ -33,7 +33,7 @@ RustRa1n brings device identification, firmware checks and guided sessions into 
 - **Firmware checks** — inspect IPSW manifests, compare builds and optionally query IPSW.me for signing status.
 - **Guided sessions** — choose boot files, review downgrade inputs and answer recognized backend prompts with graphical controls.
 - **Recovery and DFU assistance** — request Recovery with confirmation and follow model-specific button instructions. USB detection confirms the mode.
-- **Progress and diagnostics** — follow observed stages and elapsed time, then open Console for unrecognized prompts, searchable logs and technical details.
+- **Progress and diagnostics** — follow observed stages and elapsed time, then open Advanced Logs for unrecognized prompts, searchable logs and technical details.
 - **Desktop appearance** — switch between light and dark themes and choose an accent color.
 
 ## Screenshots
@@ -63,6 +63,8 @@ RustRa1n brings device identification, firmware checks and guided sessions into 
 1. Download the source from GitHub or clone this repository. Follow [Building from Source](#building-from-source) to produce the Linux executable.
 2. Obtain [surrealra1n](https://github.com/pwnerblu/surrealra1n) separately. Review its requirements and use a trusted checkout containing an executable `surrealra1n.sh`.
 3. Run `./target/release/rustra1n` as a regular desktop user. Open **Settings**, choose the backend directory and review the dependency checks. The default directory is `$HOME/surrealra1n`.
+
+For a Linux application menu entry, run `./packaging/linux/install.sh` from the repository root after building. It copies the executable, launcher and scalable icon to `$HOME/.local`. Run it again after rebuilding to update the installed copy. Packagers can set `PREFIX=/usr` and `DESTDIR` for a staged installation.
 4. Connect your device and check **Overview** before choosing an operation. See the [user guide](docs/usage.md) for session controls and troubleshooting.
 
 The current Linux target is **x86-64**. Guided launch rules recognize surrealra1n `v2.3.4` and `v2.4 beta 3`. Other backend versions can leave operations unavailable.

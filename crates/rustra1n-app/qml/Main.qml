@@ -25,11 +25,17 @@ ApplicationWindow {
     property string currentPage: "overview"
     property bool dfuGuideOpen: false
     readonly property alias confirmationPopup: confirmation
+    readonly property alias restoreConfirmation: restoreWarning
     property string guidedKey: ""
     property var sessionPhone: ({})
     function phone() {
         return {product:controller.device_product_type, image:controller.device_image_key,
                 name:controller.device_model_name, ecid:controller.device_ecid}
+    }
+    function deviceCaption(phone) {
+        const name = phone.name !== "Unavailable" ? phone.name : ""
+        const model = phone.product !== "Unavailable" ? phone.product : ""
+        return [name, model !== name ? model : ""].filter(Boolean).join("  ·  ")
     }
     function matchesPhone(phone) {
         function normalized(s) { return String(s).toLowerCase().replace(/^0x/,"").replace(/^0+/,"") }
@@ -59,7 +65,7 @@ ApplicationWindow {
     onClosing: event => {
         if (controller.operation_active) {
             event.accepted = false;
-            currentPage = "operation";
+            currentPage = guidedKey ? "guided" : "operation";
             snack("Stop the backend safely before closing RustRa1n.");
         }
     }
@@ -67,6 +73,7 @@ ApplicationWindow {
         return !controller.operation_active && !!actions[key] && actions[key].allowed;
     }
     function reason(key) {
+        if (controller.operation_active) return "A session is running. Open Progress to review it."
         return actions[key] ? actions[key].summary : "Compatibility unknown";
     }
     function openConfirm(key, title, message, label) {
@@ -78,18 +85,23 @@ ApplicationWindow {
         pendingOpKey = key;
         confirmation.title = title;
         const warning = actions[key].level === "warning" ? [reason(key), actions[key].details].filter(Boolean).join("\n") : ""
-        confirmation.message = message + "\n\nReview each choice and use the same firmware if asked again." + (warning ? "\n\n" + warning : "")
+        confirmation.message = message + (["tethered_downgrade","restore_blobs","restore_a7_1033"].includes(key) ? "\n\nUse the same files if the backend asks again." : "") + (warning ? "\n\n" + warning : "")
         confirmation.confirmLabel = label || "Open session";
         confirmation.launching = true;
         confirmation.force = false;
         confirmation.open();
     }
+    function confirmRestore(value) {
+        restoreWarning.answer = value
+        restoreWarning.open()
+    }
     function requestStop(force) {
+        if (!controller.operation_active || (controller.operation_critical && !force)) return
         pendingOpKey = "";
         confirmation.launching = false;
         confirmation.force = force;
-        confirmation.title = force ? "Force termination?" : "Stop this session?";
-        confirmation.message = force ? "Interrupting a restore may leave the device unusable. Allow the backend to finish whenever possible." : "Send an interrupt to the backend and wait for it to exit?";
+        confirmation.title = force ? "Force termination?" : "Cancel this operation?";
+        confirmation.message = force ? "Interrupting a restore may leave the device unusable. Allow the backend to finish whenever possible." : "RustRa1n will ask the backend to stop. Keep the device connected until the session ends.";
         confirmation.confirmLabel = force ? "Force stop" : "Stop session";
         confirmation.open();
     }
@@ -126,17 +138,15 @@ ApplicationWindow {
                 Layout.leftMargin: 30
                 Layout.rightMargin: 18
                 spacing: 10
-                Rectangle {
-                    implicitWidth: 38
-                    implicitHeight: 38
-                    radius: 13
-                    color: theme.accent
-                    SvgIcon {
-                        anchors.centerIn: parent
-                        name: "bolt"
-                        size: 26
-                        color: theme.primaryForeground
-                    }
+                Image {
+                    objectName: "applicationLogo"
+                    Layout.preferredWidth: 40
+                    Layout.preferredHeight: 40
+                    source: "qrc:/assets/rustra1n.svg"
+                    sourceSize: Qt.size(96, 96)
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    Accessible.ignored: true
                 }
                 Text {
                     text: "RustRa1n"
@@ -183,11 +193,17 @@ ApplicationWindow {
                         appWindow.snack("USB information refreshed");
                     }
                 }
-                AppButton {
-                    iconName: theme.dark ? "sun" : "moon"
-                    variant: "ghost"
-                    hint: theme.dark ? "Light theme" : "Dark theme"
-                    onClicked: controller.set_theme(theme.dark ? "light" : "dark")
+                SvgIcon {
+                    name: theme.dark ? "moon" : "sun"
+                    size: 19
+                    color: theme.textSecondary
+                }
+                AppSwitch {
+                    objectName: "headerTheme"
+                    Accessible.name: "Dark theme"
+                    hint: "Use the dark theme throughout RustRa1n."
+                    checked: theme.dark
+                    onToggled: controller.set_theme(checked ? "dark" : "light")
                 }
             }
             RowLayout {
@@ -198,9 +214,9 @@ ApplicationWindow {
                 spacing: 0
                 Sidebar {
                     Layout.fillHeight: true
-                    currentPage: appWindow.currentPage
+                    currentPage: appWindow.currentPage === "guided" ? "operation" : appWindow.currentPage
                     operationActive: controller.operation_active
-                    onNavigate: pageId => appWindow.currentPage = pageId
+                    onNavigate: pageId => appWindow.currentPage = pageId === "operation" && appWindow.guidedKey ? "guided" : pageId
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -209,7 +225,7 @@ ApplicationWindow {
                     radius: 22
                     Behavior on color {
                         ColorAnimation {
-                            duration: 180
+                            duration: theme.motion(180)
                         }
                     }
                     Item {
@@ -223,7 +239,7 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "overview" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                             onNavigate: p => {
@@ -239,10 +255,10 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "downgrade" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
-                            onRequestConfirm: (k, t, m) => appWindow.openConfirm(k, t, m, "Launch Downgrade")
+                            onRequestConfirm: (k, t, m) => appWindow.openConfirm(k, t, m, "Start downgrade")
                             onOpenDfuGuide: appWindow.dfuGuideOpen = true
                             onNavigate: p => {
                                 appWindow.currentPage = p;
@@ -256,12 +272,12 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "boot" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                             onOpenDfuGuide: appWindow.dfuGuideOpen = true
                             onStartBoot: {
-                                appWindow.openConfirm("tethered_boot", "Tethered boot", "Start " + controller.device_model_name + " with iOS " + controller.boot_choice + "? Use files prepared for this device.", "Start boot");
+                                appWindow.openConfirm("tethered_boot", "Review tethered boot", "Start " + controller.device_model_name + " with iOS " + controller.boot_choice + "?\n\nUse files prepared for this device. Keep the USB cable connected and follow the prompts.", "Start boot");
                             }
                         }
 
@@ -272,10 +288,10 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "restore" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
-                            onRequestConfirm: (k, t, m) => appWindow.openConfirm(k, t, m, "Proceed")
+                            onRequestConfirm: (k, t, m) => appWindow.openConfirm(k, t, m, "Start restore")
                             onOpenDfuGuide: appWindow.dfuGuideOpen = true
                         }
 
@@ -286,11 +302,11 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "sshrd" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                             onStartSshrd: {
-                                appWindow.openConfirm("sshrd_a12", "SSH ramdisk", "Start " + controller.device_model_name + " with iOS " + controller.boot_choice + "? Use files prepared for this device.", "Start boot");
+                                appWindow.openConfirm("sshrd_a12", "Open SSH ramdisk session?", "Review the ramdisk files for " + controller.device_model_name + " before continuing.", "Open session");
                             }
                         }
 
@@ -301,7 +317,7 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "ipsw" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                         }
@@ -317,7 +333,7 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "operation" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                             onRequestForceAbort: appWindow.requestStop(true)
@@ -330,7 +346,7 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "tools" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                             onRequestConfirm: (k, t, m) => appWindow.openConfirm(k, t, m, "Confirm")
@@ -343,7 +359,7 @@ ApplicationWindow {
                             opacity: appWindow.currentPage === "settings" ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                             onRequestConfirm: (k, t, m) => appWindow.openConfirm(k, t, m, "Confirm")
@@ -361,8 +377,24 @@ ApplicationWindow {
         onClosed: appWindow.dfuGuideOpen = false
     }
     ConfirmDestructiveDialog {
+        id: restoreWarning
+        property string answer
+        title: "Start restore?"
+        message: "This can erase all data. Check your backup and the files selected in the backend before continuing."
+        confirmLabel: "Start restore"
+        onConfirmed: controller.send_operation_input(answer, false)
+    }
+    Connections {
+        target: controller
+        function onPrompt_activeChanged() { if (!controller.prompt_active) restoreWarning.close() }
+        function onOperation_activeChanged() {
+            if (!controller.operation_active && !confirmation.launching) confirmation.close()
+        }
+    }
+    ConfirmDestructiveDialog {
         id: confirmation
         objectName: "confirmation"
+        bootReview: launching && appWindow.pendingOpKey === "tethered_boot"
         onConfirmed: {
             if (!launching) {
                 controller.cancel_operation(force);
@@ -372,11 +404,12 @@ ApplicationWindow {
                 appWindow.snack("Conditions changed. Review the operation again.");
                 return;
             }
-            appWindow.sessionPhone = appWindow.phone()
-            appWindow.guidedKey = ["tethered_boot","tethered_downgrade"].includes(pendingOpKey) ? pendingOpKey : ""
-            controller.start_operation(appWindow.pendingOpKey);
-            if (controller.operation_active)
-                appWindow.currentPage = appWindow.guidedKey ? "guided" : "operation";
+            const phone = appWindow.phone()
+            if (controller.start_operation(appWindow.pendingOpKey)) {
+                appWindow.sessionPhone = phone
+                appWindow.guidedKey = pendingOpKey === "interactive" ? "" : pendingOpKey
+                appWindow.currentPage = appWindow.guidedKey ? "guided" : "operation"
+            }
         }
     }
     Timer {
@@ -389,13 +422,13 @@ ApplicationWindow {
         anchors.bottomMargin: toastTimer.running ? 30 : 14
         Behavior on anchors.bottomMargin {
             NumberAnimation {
-                duration: 170
+                duration: theme.motion(170)
             }
         }
         opacity: toastTimer.running ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
-                duration: 160
+                duration: theme.controlTime
             }
         }
         z: 150

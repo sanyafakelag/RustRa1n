@@ -17,9 +17,7 @@ Rectangle {
     visible: active
     Layout.fillWidth: true
     implicitHeight: innerCol.implicitHeight + 24
-    color: theme.accentSoft
-    border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.45)
-    border.width: 1
+    color: theme.surfaceAlt
     radius: theme.radiusLg
 
     readonly property var parsedOptions: {
@@ -37,7 +35,7 @@ Rectangle {
             spacing: 8
             SvgIcon { name: root.isSensitive ? "lock" : "info"; size: 16; color: theme.accent }
             Text {
-                text: root.isSensitive ? "Authentication Required" : "Backend Input Required"
+                text: root.isSensitive ? "Authentication required" : "Backend input required"
                 color: theme.textPrimary
                 font.pixelSize: 14
                 font.weight: Font.DemiBold

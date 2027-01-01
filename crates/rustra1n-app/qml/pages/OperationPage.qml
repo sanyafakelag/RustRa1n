@@ -6,6 +6,12 @@ import org.rustra1n.ui 1.0
 
 Item {
     id: root
+    function reply(value, sensitive) {
+        if (controller.prompt_active && controller.prompt_kind === "menu" &&
+            JSON.parse(controller.prompt_options_json).some(x => x.startsWith(value.trim()+". ") && /start restore|install ipad?os|install ios/i.test(x)))
+            appWindow.confirmRestore(value)
+        else controller.send_operation_input(value, sensitive)
+    }
     signal requestForceAbort
 
     readonly property bool isCritical: controller.operation_critical
@@ -28,7 +34,7 @@ Item {
         // Header status strip
         SectionCard {
             Layout.fillWidth: true
-            padding: 14
+            padding: 6
             contentSpacing: 10
 
             RowLayout {
@@ -42,12 +48,10 @@ Item {
                         Layout.fillWidth: true
                         spacing: 8
                         Text {
-                            text: controller.operation_name.length > 0 ? controller.operation_name : "Console"
-                            Layout.fillWidth: true
-                            wrapMode: Text.Wrap
-                            Layout.maximumWidth: implicitWidth
+                            text: "Advanced Logs"
+                            Layout.minimumWidth: implicitWidth
                             color: theme.textPrimary
-                            font.pixelSize: 22
+                            font.pixelSize: root.width < 740 ? 21 : 26
                             font.weight: Font.DemiBold
                         }
                         StatusBadge {
@@ -132,7 +136,7 @@ Item {
                             id: detBar
                             Behavior on width {
                                 NumberAnimation {
-                                    duration: 210
+                                    duration: theme.motion(210)
                                     easing.type: Easing.OutCubic
                                 }
                             }
@@ -145,7 +149,7 @@ Item {
 
                         Rectangle {
                             id: indBar
-                            visible: controller.operation_active && !root.hasRealProgress
+                            visible: controller.operation_active && !root.hasRealProgress && !theme.reducedMotion
                             width: parent.width * 0.28
                             height: parent.height
                             radius: 3
@@ -192,7 +196,14 @@ Item {
                 }
 
                 AppButton {
-                    text: "Start Interactive Session"
+                    visible: !!appWindow.guidedKey
+                    text: "Progress"
+                    compact: true
+                    hint: "Return to the guided session and device status."
+                    onClicked: appWindow.currentPage = "guided"
+                }
+                AppButton {
+                    text: "Start interactive session"
                     iconName: "sshrd"
                     variant: "primary"
                     compact: true
@@ -225,7 +236,7 @@ Item {
             message: controller.prompt_message
             optionsJson: controller.prompt_options_json
             isSensitive: controller.prompt_sensitive
-            onRespond: (val, sensitive) => controller.send_operation_input(val, sensitive)
+            onRespond: (val, sensitive) => root.reply(val, sensitive)
         }
 
         // Embedded Interactive PTY Console
@@ -233,10 +244,10 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             outputText: controller.operation_output
-            inputEnabled: controller.operation_active
+            inputEnabled: controller.operation_active && controller.operation_stage !== "Waiting for backend to stop"
             interactiveFallback: controller.operation_interactive_fallback
             passwordMode: controller.prompt_active && controller.prompt_sensitive
-            onSendCommand: text => controller.send_operation_input(text, controller.prompt_active && controller.prompt_sensitive)
+            onSendCommand: text => root.reply(text, controller.prompt_active && controller.prompt_sensitive)
             onCopyRequested: value => appWindow.copyText(value)
             onSaveRequested: saveLogDialog.open()
         }

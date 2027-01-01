@@ -6,6 +6,7 @@ import org.rustra1n.ui 1.0
 
 Flickable {
     id: root
+    objectName: "settingsPage"
     contentWidth: width
     contentHeight: col.implicitHeight + 40
     clip: true
@@ -26,12 +27,12 @@ Flickable {
     FolderDialog {
         id: backendDirDialog
         title: "Select surrealra1n Repository Directory"
-        onAccepted: controller.set_backend_path(selectedFolder.toString())
+        onAccepted: backendPathField.text = decodeURIComponent(selectedFolder.toString().replace(/^file:\/\//, ""))
     }
 
     FolderDialog {
         id: ipswDirDialog
-        title: "Select Default IPSW Directory"
+        title: "Select Default IPSW folder"
         onAccepted: controller.set_ipsw_dir(selectedFolder.toString())
     }
 
@@ -77,7 +78,7 @@ Flickable {
                 Layout.fillWidth: true
                 spacing: 8
                 Text {
-                    text: "IPSW Directory"
+                    text: "IPSW folder"
                     color: theme.textSecondary
                     font.pixelSize: 14
                     Layout.preferredWidth: 120
@@ -110,24 +111,22 @@ Flickable {
                 Layout.fillWidth: true
                 spacing: 8
                 Text {
-                    text: "Theme"
+                    text: "Dark theme"
                     color: theme.textSecondary
                     font.pixelSize: 14
                     Layout.preferredWidth: 120
                 }
-                AppButton {
-                    text: "Dark"
-                    iconName: "moon"
-                    variant: theme.dark ? "primary" : "secondary"
-                    compact: true
-                    onClicked: controller.set_theme("dark")
+                AppSwitch {
+                    objectName: "settingsTheme"
+                    Accessible.name: "Dark theme"
+                    hint: "Use the dark theme throughout RustRa1n."
+                    checked: theme.dark
+                    onToggled: controller.set_theme(checked ? "dark" : "light")
                 }
-                AppButton {
-                    text: "Light"
-                    iconName: "sun"
-                    variant: !theme.dark ? "primary" : "secondary"
-                    compact: true
-                    onClicked: controller.set_theme("light")
+                Text {
+                    text: theme.dark ? "On" : "Off"
+                    color: theme.textSecondary
+                    font.pixelSize: 14
                 }
                 Item {
                     Layout.fillWidth: true
@@ -160,7 +159,7 @@ Flickable {
                             scale: swatch.hovered ? 1.1 : 1
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: 130
+                                    duration: theme.motion(130)
                                 }
                             }
                         }
@@ -185,7 +184,7 @@ Flickable {
         // Backend configuration
         SectionCard {
             Layout.fillWidth: true
-            title: "surrealra1n Backend"
+            title: "surrealra1n backend"
             subtitle: "Choose a trusted installation. The USB watcher may run its bundled irecovery tool."
             headerBorder: true
 
@@ -207,16 +206,20 @@ Flickable {
                         border.width: 1
                         radius: theme.radiusMd
                     }
-                    onAccepted: controller.set_backend_path(text)
+                    onAccepted: if (applyFolder.enabled) applyFolder.click()
                 }
                 AppButton {
                     text: "Browse"
                     iconName: "folder"
                     compact: true
+                    enabled: !controller.operation_active
                     onClicked: backendDirDialog.open()
                 }
                 AppButton {
-                    text: "Apply"
+                    id: applyFolder
+                    text: "Apply folder"
+                    hint: "Validate the backend script and refresh USB and dependency checks."
+                    enabled: !controller.operation_active && !!backendPathField.text.trim() && backendPathField.text !== controller.setting_backend_path
                     variant: "primary"
                     compact: true
                     onClicked: controller.set_backend_path(backendPathField.text)
@@ -256,16 +259,18 @@ Flickable {
                 Layout.fillWidth: true
                 spacing: 8
                 AppButton {
-                    text: "Switch to Stable (main)"
+                    text: "Switch to stable"
+                    hint: "Use the main branch of surrealra1n."
                     compact: true
                     enabled: appWindow.allowed("switch_stable")
-                    onClicked: root.requestConfirm("switch_stable", "Switch Backend to Stable", "Launches surrealra1n's `switch_to_main` workflow. Do not switch while an operation is active. Continue?")
+                    onClicked: root.requestConfirm("switch_stable", "Switch Backend to Stable", "The backend can replace local files with the stable branch. Save any local changes before continuing.")
                 }
                 AppButton {
-                    text: "Switch to Development"
+                    text: "Switch to development"
+                    hint: "Use the experimental branch of surrealra1n."
                     compact: true
                     enabled: appWindow.allowed("switch_dev")
-                    onClicked: root.requestConfirm("switch_dev", "Switch Backend to Development", "Development branch may contain unstable experimental changes (e.g. iPad mini 4 iPadOS 17). Launch surrealra1n's `switch_to_development` flow?")
+                    onClicked: root.requestConfirm("switch_dev", "Switch Backend to Development", "The development branch contains experimental changes. Save local backend edits before switching.")
                 }
                 Item {
                     Layout.fillWidth: true
@@ -275,9 +280,28 @@ Flickable {
                     iconName: "refresh"
                     variant: "ghost"
                     compact: true
+                    enabled: !controller.operation_active
+                    hint: "Read the installed backend version and branch again."
                     onClicked: controller.refresh_backend()
                 }
             }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: theme.textSecondary
+            text: controller.operation_active ? "Finish the current session to change the backend."
+                : !appWindow.allowed("switch_stable") && !appWindow.allowed("switch_dev") ? appWindow.reason("switch_dev")
+                : "Switching branches updates the backend installation. The current branch is shown above."
+        }
+
+        ConfirmDestructiveDialog {
+            id: clearBuffer
+            title: "Clear the session log?"
+            message: "Remove the messages held in memory. Saved files and the full PTY transcript stay available."
+            confirmLabel: "Clear log"
+            onConfirmed: controller.clear_logs()
         }
 
         // Logs management
@@ -290,23 +314,27 @@ Flickable {
                 Layout.fillWidth: true
                 spacing: 8
                 AppButton {
-                    text: "Export Logs"
+                    text: "Export logs"
+                    enabled: !!controller.log_text
                     iconName: "save"
                     compact: true
                     onClicked: exportLogsDialog.open()
                 }
                 AppButton {
-                    text: "Copy Logs"
+                    text: "Copy logs"
+                    enabled: !!controller.log_text
                     iconName: "copy"
                     compact: true
                     onClicked: appWindow.copyText(controller.log_text)
                 }
                 AppButton {
-                    text: "Clear Memory Buffer"
+                    text: "Clear session log"
+                    hint: "Clear the in-memory log while keeping saved files."
+                    enabled: !controller.operation_active && !!controller.log_text
                     iconName: "trash"
                     variant: "ghost"
                     compact: true
-                    onClicked: controller.clear_logs()
+                    onClicked: clearBuffer.open()
                 }
                 Item {
                     Layout.fillWidth: true
@@ -338,19 +366,19 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    height: 28
+                    Layout.minimumHeight: 28
 
                     StatusBadge {
                         text: modelData.installed ? "OK" : (modelData.required ? "MISSING" : "OPTIONAL")
                         tone: modelData.installed ? "success" : (modelData.required ? "danger" : "warning")
-                        Layout.preferredWidth: 74
+                        Layout.minimumWidth: implicitWidth
                     }
                     Text {
                         text: modelData.name
                         color: theme.textPrimary
                         font.family: theme.fontMono
                         font.pixelSize: 14
-                        Layout.preferredWidth: 190
+                        Layout.preferredWidth: Math.min(190, root.width * 0.24)
                         elide: Text.ElideRight
                     }
                     Text {
@@ -381,12 +409,14 @@ Flickable {
             title: "About & Credits"
             RowLayout {
                 spacing: 14
-                Rectangle {
-                    implicitWidth: 56
-                    implicitHeight: 56
-                    radius: 18
-                    color: theme.accent
-                    SvgIcon { anchors.centerIn: parent; name: "bolt"; size: 36; color: theme.primaryForeground }
+                Image {
+                    Layout.preferredWidth: 56
+                    Layout.preferredHeight: 56
+                    source: "qrc:/assets/rustra1n.svg"
+                    sourceSize: Qt.size(128, 128)
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    Accessible.ignored: true
                 }
                 Text { text: "RustRa1n"; font.pixelSize: 24; font.weight: Font.DemiBold; color: theme.textPrimary }
                 StatusBadge { text: Qt.application.version; tone: "accent" }
@@ -411,7 +441,7 @@ Flickable {
         SectionCard {
             Layout.fillWidth: true
             title: "Open Source Licenses"
-            CreditLine { text: "<a href='https://www.apache.org/licenses/LICENSE-2.0'>Apache License 2.0</a> — RustRa1n, surrealra1n (© 2025 pwnerblu) and <a href='https://github.com/google/material-design-icons'>Material Symbols Rounded</a> by Google." }
+            CreditLine { text: "<a href='https://www.apache.org/licenses/LICENSE-2.0'>Apache License 2.0</a> — RustRa1n and its original device renders, surrealra1n (© 2025 pwnerblu) and <a href='https://github.com/google/material-design-icons'>Material Symbols Rounded</a> by Google." }
             CreditLine { text: "<a href='https://opensource.org/license/mit'>MIT</a> — device frames adapted from <a href='https://github.com/pixelsign/html5-device-mockups'>html5-device-mockups</a> (© 2017 Angelos Arnis, Tomi Hiltunen), plist, portable-pty, rusb and zip." }
             CreditLine { text: "<b>MIT or Apache-2.0</b> — <a href='https://github.com/KDAB/cxx-qt'>CXX-Qt</a> (including cxx-qt-build and cxx-qt-lib), cxx, anyhow, chrono, directories, libc, pkg-config, regex, serde, serde_json, sha1 and sha2." }
             CreditLine { text: "<a href='https://www.qt.io/licensing/'>Qt 6 / QML licensing</a> · <a href='https://github.com/libusb/libusb'>libusb</a> · <a href='https://github.com/libimobiledevice/libimobiledevice'>libimobiledevice</a> · <a href='https://github.com/libimobiledevice/libirecovery'>libirecovery</a>" }

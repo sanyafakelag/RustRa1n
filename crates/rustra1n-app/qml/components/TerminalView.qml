@@ -41,8 +41,6 @@ Rectangle {
         }
     }
     color: theme.terminalBg
-    border.color: theme.border
-    border.width: 1
     radius: theme.radiusLg
 
     ColumnLayout {
@@ -53,7 +51,7 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: 54
             color: theme.surfaceAlt
-            radius: theme.radiusMd
+            radius: theme.radiusLg
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 9
@@ -97,15 +95,18 @@ Rectangle {
                         onClicked: search.clear()
                     }
                 }
-                AppButton {
+                Text {
+                    visible: root.width > 730
+                    text: "Follow"
+                    color: theme.textSecondary
+                    font.pixelSize: 14
+                }
+                AppSwitch {
                     id: follow
-                    compact: true
-                    checkable: true
+                    objectName: "followLog"
+                    Accessible.name: "Follow new messages"
+                    hint: "Scroll automatically as new log messages arrive."
                     checked: true
-                    iconName: "vertical_align_bottom"
-                    text: root.width > 730 ? "Follow" : ""
-                    hint: "Follow new messages"
-                    variant: checked ? "primary" : "ghost"
                     onToggled: root.followTail()
                 }
                 AppButton {
@@ -130,6 +131,7 @@ Rectangle {
         // Scrollable console output
         Flickable {
             id: flick
+            objectName: "logViewport"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true

@@ -44,7 +44,8 @@ Flickable {
             }
             Item { Layout.fillWidth: true }
             AppButton {
-                text: "Run Diagnostics"
+                text: "Refresh USB checks"
+                hint: "Check device access, usbmuxd and installed USB tools."
                 enabled: !controller.operation_critical
                 iconName: "refresh"
                 compact: true
@@ -65,8 +66,6 @@ Flickable {
                     implicitHeight: diagRow.implicitHeight + 16
                     radius: theme.radiusMd
                     color: theme.surfaceAlt
-                    border.color: theme.border
-                    border.width: 0
 
                     RowLayout {
                         id: diagRow
@@ -104,15 +103,17 @@ Flickable {
         // Backend Misc Utilities
         SectionCard {
             Layout.fillWidth: true
-            title: "surrealra1n Maintenance Utilities"
-            subtitle: "These actions open the interactive backend. Review the selected menu item before confirming any changes."
+            title: "Backend maintenance"
+            subtitle: !appWindow.allowed("clear_files") ? appWindow.reason("clear_files")
+                : "Review the selected action before continuing. Clearing files removes locally prepared boot and restore data."
 
             Flow {
                 Layout.fillWidth: true
                 spacing: 10
 
                 AppButton {
-                    text: "Clear Boot & Restore Files"
+                    text: "Clear boot and restore files"
+                    hint: "Review the folders that the backend can delete."
                     iconName: "trash"
                     variant: "danger"
                     enabled: appWindow.allowed("clear_files")
@@ -124,7 +125,8 @@ Flickable {
                 }
 
                 AppButton {
-                    text: "Rollback to Previous Version"
+                    text: "Restore backend backup"
+                    hint: "Requires a previous installation in surrealra1n.old."
                     iconName: "restore"
                     enabled: appWindow.allowed("rollback_backend")
                     onClicked: root.requestConfirm(

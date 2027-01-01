@@ -2,6 +2,11 @@ import QtQuick
 
 QtObject {
     id: theme
+    // Older Qt releases do not expose the desktop motion preference.
+    readonly property var accessibilityHints: Qt.application.styleHints?.accessibility
+    readonly property bool reducedMotion: accessibilityHints?.motionPreference === 1
+    readonly property int controlTime: reducedMotion ? 0 : 160
+    function motion(ms) { return reducedMotion ? 0 : ms }
     property bool dark: true
     property string key: "indigo"
     // Primary, primary container and low-tonal surface pairs.
@@ -17,8 +22,8 @@ QtObject {
     readonly property var palette: palettes[key] || palettes.indigo
     readonly property color windowBg: palette[dark ? 5 : 4]
     readonly property color sidebarBg: windowBg
-    readonly property color surface: Qt.tint(windowBg, dark ? "#0cffffff" : "#caffffff")
-    readonly property color surfaceAlt: Qt.tint(windowBg, dark ? "#17ffffff" : "#0a241e37")
+    readonly property color surface: Qt.tint(windowBg, dark ? "#12ffffff" : "#caffffff")
+    readonly property color surfaceAlt: Qt.tint(windowBg, dark ? "#20ffffff" : "#0a241e37")
     readonly property color surfaceHover: Qt.tint(surface, dark ? "#16ffffff" : "#100a0928")
     readonly property color surfacePressed: Qt.tint(surface, dark ? "#2cffffff" : "#1d0a0928")
     readonly property color terminalBg: "#14151e"
@@ -39,6 +44,9 @@ QtObject {
     readonly property color warningSoft: dark ? "#4c341e" : "#ffead0"
     readonly property color danger: dark ? "#ffb4ab" : "#a82524"
     readonly property color dangerSoft: dark ? "#602725" : "#ffdad6"
+    readonly property int dialogPadding: 24
+    readonly property int dialogRadius: 24
+    readonly property int dialogSpacing: 16
     readonly property int radiusSm: 6
     readonly property int radiusMd: 10
     readonly property int radiusLg: 16

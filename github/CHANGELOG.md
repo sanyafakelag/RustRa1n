@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 — Final Release Polish
+
+- Embedded the RustRa1n logo in the Qt application and added a matching Linux launcher, desktop ID and install script.
+- Unified theme, follow-log and legacy APFS switches. Privilege consent remains a separate checkbox.
+- Standardized portrait fitting and refined compact layouts and dialog spacing.
+
+## 0.4.1 — Final Visual Polish & Device Identity
+
+- Added local model-specific device renders and a shared portrait for Overview, Boot and the guided screens. Visual identification grants no operation support.
+- Refined Boot, SSH Ramdisk, confirmations and shared controls, with clearer keyboard focus and reduced motion.
+- Kept boot, recovery, USB and backend procedures unchanged.
+
+## 0.4.0 — Guided Tethered Boot & UX Improvements
+
+- Added a dedicated waiting screen for Pwned DFU. The UI distinguishes a USB connection from explicit backend confirmation and handles missing confirmation and reconnection.
+- Expanded the DFU button guide and Recovery prompt with step information, device identity checks and disconnect feedback.
+- Added a progress view for guided sessions, with observed stages, possible boot steps, elapsed time, USB state and access to Advanced Logs.
+- Separated normal process exit from confirmed boot. Verification checks the same device and selected iOS version after a DFU transition and observed boot transfer.
+- Revised confirmation dialogs, branch controls, backend folder checks and in-memory log clearing.
 
 - Added repository artwork, setup and compatibility documentation, contribution guidelines and GitHub templates.
 - Documented project credits, upstream acknowledgements and third-party licenses.

@@ -13,16 +13,17 @@ AbstractButton {
     readonly property color fg: !enabled ? theme.textMuted : variant === "primary" ? theme.primaryForeground : variant === "danger" ? theme.danger : variant === "ghost" ? theme.textSecondary : theme.accentText
     hoverEnabled: true
     Accessible.name: text || hint || iconName
-    ToolTip.visible: hovered && !!hint
+    Accessible.description: hint
+    ToolTip.visible: (hovered || visualFocus) && !!hint
     ToolTip.text: hint
     ToolTip.delay: 450
     implicitHeight: compact ? 34 : 42
     implicitWidth: text.length ? row.implicitWidth + (compact ? 26 : 36) : implicitHeight
-    opacity: enabled ? 1 : 0.65
-    scale: pressed ? 0.975 : 1
+    focusPolicy: Qt.StrongFocus
+    scale: pressed && !theme.reducedMotion ? 0.975 : 1
     Behavior on scale {
         NumberAnimation {
-            duration: 110
+            duration: theme.controlTime
         }
     }
 
@@ -30,19 +31,19 @@ AbstractButton {
         color: !button.enabled ? theme.surfaceAlt : button.variant === "primary" ? theme.accent : button.variant === "danger" ? theme.dangerSoft : button.variant === "ghost" ? "transparent" : theme.accentSoft
         border.width: button.visualFocus ? 2 : 0
         border.color: button.fg
-        radius: button.pressed ? 10 : height / 2
+        radius: button.pressed ? theme.radiusLg : height / 2
         Behavior on radius {
             NumberAnimation {
-                duration: 160
+                duration: theme.controlTime
                 easing.type: Easing.OutCubic
             }
         }
         Behavior on color {
-            ColorAnimation {
-                duration: 170
-            }
+            enabled: button.enabled && button.variant !== "primary"
+            ColorAnimation { duration: theme.controlTime }
         }
         Ripple {
+            visible: !theme.reducedMotion
             anchors.fill: parent
             clip: true
             clipRadius: parent.radius

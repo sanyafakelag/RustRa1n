@@ -14,9 +14,6 @@ Flickable {
 
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-
-
-
     ColumnLayout {
         id: col
         width: Math.min(root.width - 56, 1060)
@@ -45,9 +42,10 @@ Flickable {
             }
             Item { Layout.fillWidth: true }
             AppButton {
-                text: "DFU Guide"
+                text: "DFU guide"
                 iconName: "info"
                 compact: true
+                enabled: !controller.operation_critical
                 onClicked: root.openDfuGuide()
             }
         }
@@ -144,30 +142,15 @@ Flickable {
                     Text { text: "Legacy APFS handling"; color: theme.textPrimary; font.weight: Font.DemiBold; font.pixelSize: 16 }
                     Text { text: "Use the legacy APFS filesystem handler."; color: theme.textSecondary }
                 }
-                Switch {
+                Item { Layout.fillWidth: true }
+                AppSwitch {
                     id: legacy
                     objectName: "legacySwitch"
                     Accessible.name: "Legacy APFS handling"
+                    hint: "Use the deprecated Linux APFS handler for troubleshooting."
                     checked: controller.setting_legacy_apfs
                     enabled: !controller.operation_active
                     onToggled: controller.set_legacy_apfs(checked)
-                    indicator: Rectangle {
-                        implicitWidth: 52; implicitHeight: 32; radius: 16
-                        x: legacy.leftPadding; y: (legacy.height-height)/2
-                        color: legacy.checked ? theme.accent : theme.surfaceAlt
-                        border.color: legacy.activeFocus ? theme.textPrimary : legacy.checked ? theme.accent : theme.textMuted
-                        border.width: 2
-                        Behavior on color { ColorAnimation { duration: 160 } }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: legacy.checked ? 24 : 8
-                            width: legacy.checked ? 24 : 16
-                            height: width; radius: width/2
-                            color: legacy.checked ? theme.primaryForeground : theme.textSecondary
-                            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            Behavior on width { NumberAnimation { duration: 160 } }
-                        }
-                    }
                 }
             }
 
@@ -186,12 +169,13 @@ Flickable {
             spacing: 10
             Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: theme.textSecondary; text: appWindow.reason("tethered_downgrade") }
             AppButton {
-                text: "Open Console"
+                text: "Advanced Logs"
                 iconName: "sshrd"
                 onClicked: root.navigate("operation")
             }
             AppButton {
                 text: "Review downgrade"
+                hint: "Verify the target and base before confirming a restore."
                 iconName: "downgrade"
                 variant: "primary"
                 enabled: appWindow.allowed("tethered_downgrade")

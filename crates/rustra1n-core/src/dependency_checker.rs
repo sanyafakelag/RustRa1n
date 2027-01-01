@@ -100,7 +100,10 @@ fn check_cmd(cmd: &str, version_arg: &str) -> (bool, String) {
     let Some(path) = command_path(cmd) else {
         return (false, "Not found in PATH".into());
     };
-    if matches!(cmd, "irecovery" | "usbmuxd" | "zenity" | "pkexec") {
+    if matches!(
+        cmd,
+        "irecovery" | "ideviceenterrecovery" | "usbmuxd" | "zenity" | "pkexec"
+    ) {
         return (true, path.display().to_string());
     }
     let ver = Command::new(cmd)
@@ -161,6 +164,15 @@ pub fn check_all_dependencies(surrealra1n_path: Option<&Path>) -> Vec<Dependency
         (
             "idevicepair",
             "-v",
+            false,
+            "libimobiledevice",
+            "libimobiledevice-utils",
+            "libimobiledevice-utils",
+            "libimobiledevice",
+        ),
+        (
+            "ideviceenterrecovery",
+            "",
             false,
             "libimobiledevice",
             "libimobiledevice-utils",

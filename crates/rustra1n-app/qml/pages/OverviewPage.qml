@@ -9,7 +9,7 @@ Flickable {
     signal openDfuGuide
     readonly property bool connected: controller.device_connected
     readonly property bool identified: connected && controller.device_product_type !== "Unavailable"
-    readonly property bool wide: width > 775
+    readonly property bool wide: width > 665
     readonly property bool known: controller.device_image_key.length > 0
     readonly property bool normal: controller.device_mode === "Normal"
     readonly property bool ready: controller.device_supported && appWindow.allowed("interactive")
@@ -26,18 +26,18 @@ Flickable {
         x: (view.width - width) / 2
         y: Math.max(26, (view.height - implicitHeight) / 2)
         columns: view.wide ? 2 : 1
-        columnSpacing: 42
+        columnSpacing: view.width < 880 ? 24 : 42
         rowSpacing: 22
 
         ColumnLayout {
-            Layout.preferredWidth: view.wide ? layout.width * 0.39 : layout.width
+            Layout.preferredWidth: view.wide ? layout.width * (view.width < 880 ? 0.31 : 0.39) : layout.width
             Layout.fillWidth: !view.wide
             Layout.alignment: Qt.AlignVCenter
             spacing: 16
             Item {
                 id: visual
                 Layout.fillWidth: true
-                Layout.preferredHeight: view.wide ? Math.max(330, Math.min(480, view.height * 0.66)) : 220
+                Layout.preferredHeight: view.wide ? Math.max(282, Math.min(480, view.height * 0.66)) : 220
                 // A flat, scalloped Material shape behind the frame. The screen stays blank.
                 Canvas {
                     id: halo
@@ -60,47 +60,15 @@ Flickable {
                         ctx.fill();
                     }
                 }
-                Item {
-                    anchors.centerIn: parent
-                    width: parent.width * 0.94
-                    height: parent.height * 0.94
-                    visible: frame.status === Image.Ready
-                    Rectangle {
-                        visible: !legacy.visible
-                        anchors.centerIn: parent
-                        width: frame.paintedWidth * 0.95
-                        height: frame.paintedHeight * 0.96
-                        radius: width * 0.12
-                        color: "#16171d"
-                    }
-                    LegacyBezel {
-                        id: legacy
-                        anchors.centerIn: parent
-                        width: frame.paintedWidth
-                        height: frame.paintedHeight
-                        imageKey: controller.device_image_key
-                    }
-                    Image {
-                        id: frame
-                        objectName: "deviceImage"
-                        anchors.fill: parent
-                        source: view.known ? "qrc:/assets/devices/" + controller.device_image_key + ".png" : ""
-                        fillMode: Image.PreserveAspectFit
-                        mipmap: true
-                        smooth: true
-                        onSourceChanged: reveal.restart()
-                    }
-                    NumberAnimation {
-                        id: reveal
-                        target: parent
-                        property: "opacity"
-                        from: 0
-                        to: 1
-                        duration: 270
-                    }
+                DevicePortrait {
+                    id: frame
+                    anchors.fill: parent
+                    imageKey: view.connected ? controller.device_image_key : ""
+                    showFallback: false
+                    imageName: "deviceImage"
                 }
                 Item {
-                    visible: frame.status !== Image.Ready
+                    visible: !frame.ready
                     anchors.centerIn: parent
                     width: halo.width * 0.74
                     height: width
@@ -162,7 +130,7 @@ Flickable {
                 textFormat: Text.PlainText
                 text: !view.connected ? "Connect your device" : !view.identified ? "USB device detected" : controller.device_model_name === "Unavailable" ? controller.device_product_type : controller.device_model_name
                 color: theme.textPrimary
-                font.pixelSize: view.wide ? 38 : 32
+                font.pixelSize: view.width > 880 ? 38 : 30
                 font.weight: Font.DemiBold
                 font.letterSpacing: -1.1
                 wrapMode: Text.Wrap
@@ -289,6 +257,7 @@ Flickable {
                     text: "DFU guide"
                     iconName: "info"
                     variant: "ghost"
+                    enabled: !controller.operation_critical
                     onClicked: view.openDfuGuide()
                 }
                 AppButton {

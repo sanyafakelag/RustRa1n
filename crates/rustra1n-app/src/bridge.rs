@@ -1,7 +1,7 @@
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::QString;
 use rustra1n_core::backend_adapter::{inspect_backend, inspect_boot_artifacts};
-use rustra1n_core::dependency_checker::{check_all_dependencies, HostPlatform};
+use rustra1n_core::dependency_checker::{check_all_dependencies, command_path, HostPlatform};
 use rustra1n_core::device_manager::{detect_device_with_backend, diagnostics_for, DeviceWatcher};
 use rustra1n_core::ipsw_manager::{
     compute_checksums, fetch_signing_status, inspect_ipsw, scan_ipsw_directory,
@@ -22,6 +22,9 @@ use std::time::{Duration, Instant};
 pub mod qobject {
     unsafe extern "C++" {
         include!("cxx-qt-lib/qstring.h");
+        include!("application_icon.h");
+        #[rust_name = "apply_application_icon"]
+        fn applyRustRa1nIcon() -> bool;
         type QString = cxx_qt_lib::QString;
     }
 
@@ -36,8 +39,14 @@ pub mod qobject {
         #[qproperty(QString, notification)]
         #[qproperty(QString, signing_text)]
         #[qproperty(QString, log_text)]
+        #[qproperty(QString, boot_check)]
+        #[qproperty(bool, pwned_confirmed)]
+        #[qproperty(bool, session_device_matches)]
+        #[qproperty(bool, recovery_available)]
+        #[qproperty(bool, hardware_prompt)]
         #[qproperty(QString, stages_json)]
         #[qproperty(QString, recovery_status)]
+        #[qproperty(QString, recovery_issue)]
         #[qproperty(QString, boot_choice)]
         #[qproperty(QString, exit_status)]
         // Device telemetry
@@ -170,7 +179,7 @@ pub mod qobject {
         #[qinvokable]
         fn transcript(self: &RustRa1nController) -> QString;
         #[qinvokable]
-        fn start_operation(self: Pin<&mut RustRa1nController>, op_key: &QString);
+        fn start_operation(self: Pin<&mut RustRa1nController>, op_key: &QString) -> bool;
 
         #[qinvokable]
         fn send_operation_input(
@@ -250,8 +259,10 @@ impl Default for SharedState {
         let dev_ref = Arc::clone(&latest_device);
         let dirty_ref = Arc::clone(&device_dirty);
         let backend_path = Some(PathBuf::from(&settings.surrealra1n_path));
+        let observer = op_manager.clone();
         let watcher =
             DeviceWatcher::start(Duration::from_millis(1200), backend_path, move |info| {
+                observer.observe_usb(&info);
                 if let Ok(mut g) = dev_ref.lock() {
                     *g = info;
                 }
@@ -295,8 +306,14 @@ pub struct RustRa1nControllerRust {
     notification: QString,
     signing_text: QString,
     log_text: QString,
+    boot_check: QString,
+    pwned_confirmed: bool,
+    session_device_matches: bool,
+    recovery_available: bool,
+    hardware_prompt: bool,
     stages_json: QString,
     recovery_status: QString,
+    recovery_issue: QString,
     boot_choice: QString,
     exit_status: QString,
     device_connected: bool,
@@ -400,8 +417,14 @@ impl Default for RustRa1nControllerRust {
             notification: QString::default(),
             signing_text: QString::from("Signing status unknown"),
             log_text: QString::default(),
+            boot_check: QString::default(),
+            pwned_confirmed: false,
+            session_device_matches: false,
+            recovery_available: false,
+            hardware_prompt: false,
             stages_json: QString::from("[]"),
             recovery_status: QString::default(),
+            recovery_issue: QString::default(),
             boot_choice: QString::default(),
             exit_status: QString::default(),
             state,
@@ -595,8 +618,7 @@ impl qobject::RustRa1nController {
         self.as_mut()
             .set_device_color(opt_qstr(&info.enclosure_color));
         self.as_mut().set_device_connected(info.mode.is_connected());
-        self.as_mut()
-            .set_device_mode(QString::from(info.mode.as_str()));
+        self.as_mut().update_usb_label();
         self.as_mut()
             .set_device_model_name(opt_qstr(&info.model_name));
         self.as_mut()
@@ -842,6 +864,25 @@ impl qobject::RustRa1nController {
         if finished {
             self.as_mut().refresh_backend();
         }
+        self.as_mut().set_boot_check(QString::from(snap.boot_check));
+        self.as_mut().set_pwned_confirmed(snap.pwned_confirmed);
+        self.as_mut().update_usb_label();
+        let hardware = snap.active_prompt.as_ref().is_some_and(|p| p.raw_line.trim().eq_ignore_ascii_case(
+            "Press enter to continue once device is pwned successfully AND reconnected to the computer"));
+        self.as_mut().set_hardware_prompt(hardware);
+        let recovery = !snap.is_critical_stage
+            && snap.active_prompt.as_ref().is_some_and(|p| {
+                p.raw_line
+                    .trim()
+                    .eq_ignore_ascii_case("Press enter to continue once Device is in Recovery")
+            });
+        self.as_mut().set_recovery_available(recovery);
+        let issue = if recovery {
+            self.recovery_command().err().unwrap_or_default()
+        } else {
+            ""
+        };
+        self.as_mut().set_recovery_issue(QString::from(issue));
         let status = self.state.recovery.lock().unwrap().clone();
         self.as_mut().set_recovery_status(QString::from(&status));
         self.as_mut()
@@ -914,6 +955,7 @@ impl qobject::RustRa1nController {
     pub fn refresh_device(mut self: Pin<&mut Self>) {
         let bp = PathBuf::from(&self.as_ref().state.settings.surrealra1n_path);
         let info = detect_device_with_backend(Some(&bp));
+        self.state.op_manager.observe_usb(&info);
         if let Ok(mut g) = self.as_ref().state.latest_device.lock() {
             *g = info.clone();
         }
@@ -987,7 +1029,11 @@ impl qobject::RustRa1nController {
             return;
         }
         let bp = PathBuf::from(&self.as_ref().state.settings.surrealra1n_path);
-        let items = diagnostics_for(Some(&bp), &self.state.displayed);
+        let mut device = self.state.displayed.clone();
+        if device.mode.is_dfu_like() {
+            device.mode = rustra1n_core::DeviceMode::Dfu;
+        }
+        let items = diagnostics_for(Some(&bp), &device);
         let json_items: Vec<serde_json::Value> = items
             .into_iter()
             .map(|i| {
@@ -1138,41 +1184,65 @@ impl qobject::RustRa1nController {
     }
 
     fn same_session_device(&self) -> bool {
-        let id = |d: &DeviceInfo| {
-            d.ecid.as_deref().and_then(|v| {
-                u64::from_str_radix(v.trim_start_matches("0x").trim_start_matches("0X"), 16).ok()
-            })
+        self.state.session_device.same_device(&self.state.displayed)
+    }
+
+    fn update_usb_label(mut self: Pin<&mut Self>) {
+        use rustra1n_core::DeviceMode;
+        let matched = self.same_session_device();
+        let mode = self.state.displayed.mode;
+        let label = if mode == DeviceMode::PwnedDfu
+            && !(matched && *self.pwned_confirmed() && *self.operation_active())
+        {
+            "DFU"
+        } else {
+            mode.as_str()
         };
-        let current = &self.state.displayed;
-        let original = &self.state.session_device;
-        id(original).is_some()
-            && id(current) == id(original)
-            && (current.product_type.is_none() || current.product_type == original.product_type)
+        self.as_mut().set_session_device_matches(matched);
+        self.as_mut().set_device_mode(QString::from(label));
+    }
+
+    fn recovery_command(&self) -> Result<(PathBuf, &str), &'static str> {
+        let d = &self.state.displayed;
+        let udid = d.udid.as_deref().unwrap_or_default();
+        if d.mode != rustra1n_core::DeviceMode::Normal {
+            return Err("Automatic entry requires Normal mode. Waiting for the original device in Recovery.");
+        }
+        if !self.same_session_device()
+            || d.udid != self.state.session_device.udid
+            || !(24..=40).contains(&udid.len())
+            || udid.starts_with('-')
+            || !udid.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+        {
+            return Err("Cannot verify the original device. Unlock it, check pairing and retry.");
+        }
+        let path = command_path("ideviceenterrecovery")
+            .ok_or("Automatic entry needs ideviceenterrecovery. Check Dependencies or enter Recovery manually.")?;
+        Ok((path, udid))
     }
 
     pub fn enter_recovery(mut self: Pin<&mut Self>) {
         use std::process::{Command, Stdio};
         let snap = self.state.op_manager.snapshot();
-        let d = &self.state.displayed;
-        let udid = d.udid.clone().unwrap_or_default();
-        if !self.same_session_device()
-            || d.udid != self.state.session_device.udid
-            || d.mode.as_str() != "Normal"
-            || snap.is_critical_stage
+        if snap.is_critical_stage
             || !snap.active_prompt.is_some_and(|p| {
                 p.id == self.state.last_prompt_id
                     && p.raw_line
                         .trim()
                         .eq_ignore_ascii_case("Press enter to continue once Device is in Recovery")
             })
-            || !(24..=40).contains(&udid.len())
-            || udid.starts_with('-')
-            || !udid.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
         {
             self.as_mut()
                 .notify("Check the original device, pairing and Recovery request.");
             return;
         }
+        let (command, udid) = match self.recovery_command() {
+            Ok((path, id)) => (path, id.to_owned()),
+            Err(message) => {
+                self.as_mut().set_recovery_issue(QString::from(message));
+                return;
+            }
+        };
         let status = self.state.recovery.clone();
         if *status.lock().unwrap() == "Requesting" {
             return;
@@ -1181,7 +1251,7 @@ impl qobject::RustRa1nController {
         self.as_mut()
             .set_recovery_status(QString::from("Requesting"));
         std::thread::spawn(move || {
-            let result = match Command::new("ideviceenterrecovery")
+            let result = match Command::new(command)
                 .arg(udid)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -1227,19 +1297,22 @@ impl qobject::RustRa1nController {
                 .is_none_or(|v| v == choice)
     }
 
-    pub fn start_operation(mut self: Pin<&mut Self>, op_key: &QString) {
+    pub fn start_operation(mut self: Pin<&mut Self>, op_key: &QString) -> bool {
         let Some(op) = parse_op_key(&op_key.to_string()) else {
-            return;
+            return false;
         };
         let bp = PathBuf::from(&self.as_ref().state.settings.surrealra1n_path);
-        let params = self.params();
+        let mut params = self.params();
+        if op == OperationKind::TetheredBoot {
+            params.target_version = Some(self.boot_choice().to_string());
+        }
         let expected = self.state.displayed.clone();
         if op == OperationKind::TetheredBoot
             && !self.valid_boot_choice(&expected, &self.boot_choice().to_string())
         {
             self.as_mut()
                 .notify("Select a complete boot version for this device.");
-            return;
+            return false;
         }
         let signing = self
             .state
@@ -1259,18 +1332,27 @@ impl qobject::RustRa1nController {
                 .error("controller", format!("Failed to start operation: {err}"));
             self.as_mut().notify(&err.to_string());
             self.as_mut().refresh_backend();
+            false
         } else {
             self.as_mut().data().session_device = expected;
             self.as_mut().data().recovery = Default::default();
             self.as_mut().data().last_output_len = usize::MAX;
             self.as_mut().data().last_prompt_id = 0;
             self.as_mut().poll_state();
+            true
         }
     }
 
     pub fn send_operation_input(mut self: Pin<&mut Self>, value: &QString, sensitive: bool) {
         let text = value.to_string();
         let prompt = self.prompt_message().to_string().to_ascii_lowercase();
+        if *self.hardware_prompt()
+            && (!self.same_session_device() || !self.state.displayed.mode.is_dfu_like())
+        {
+            self.as_mut()
+                .notify("Waiting for the original device to reconnect in DFU.");
+            return;
+        }
         if *self.prompt_active()
             && prompt.contains("once device is in recovery")
             && (!self.same_session_device() || self.state.displayed.mode.as_str() != "Recovery")
@@ -1282,7 +1364,8 @@ impl qobject::RustRa1nController {
         if *self.prompt_active()
             && prompt.contains("input the version you'd like to boot:")
             && self.state.op_manager.snapshot().operation == Some(OperationKind::TetheredBoot)
-            && (text != self.boot_choice().to_string()
+            && (!self.same_session_device()
+                || text != self.boot_choice().to_string()
                 || !self.valid_boot_choice(&self.state.session_device, &text))
         {
             self.as_mut()
@@ -1321,15 +1404,26 @@ impl qobject::RustRa1nController {
             self.as_mut().notify("Backend is in use");
             return;
         }
+        let candidate = inspect_backend(Path::new(&path_str));
+        if !Path::new(&path_str).is_absolute()
+            || !candidate.script_exists
+            || !candidate.script_executable
+        {
+            self.as_mut()
+                .notify("Choose a folder containing an executable surrealra1n.sh.");
+            return;
+        }
         self.as_mut().data().settings.surrealra1n_path = path_str.clone();
         self.as_mut().persist();
         let dev_ref = self.state.latest_device.clone();
         let dirty_ref = self.state.device_dirty.clone();
+        let observer = self.state.op_manager.clone();
         self.as_mut().data().watcher = None;
         self.as_mut().data().watcher = Some(DeviceWatcher::start(
             Duration::from_millis(1200),
             Some(path_str.clone().into()),
             move |info| {
+                observer.observe_usb(&info);
                 if let Ok(mut g) = dev_ref.lock() {
                     *g = info;
                 }
@@ -1343,6 +1437,7 @@ impl qobject::RustRa1nController {
         self.as_mut().refresh_backend();
         self.as_mut().refresh_dependencies();
         self.as_mut().refresh_device();
+        self.as_mut().notify("Backend folder applied.");
     }
 
     pub fn set_ipsw_dir(mut self: Pin<&mut Self>, raw_path: &QString) {
@@ -1398,7 +1493,15 @@ impl qobject::RustRa1nController {
         copy_text_to_clipboard(&text.to_string());
     }
 
-    pub fn clear_logs(self: Pin<&mut Self>) {
+    pub fn clear_logs(mut self: Pin<&mut Self>) {
+        if self.state.op_manager.is_active() {
+            self.as_mut()
+                .notify("Wait for the session to finish before clearing the log.");
+            return;
+        }
         self.as_ref().state.logger.clear();
+        self.as_mut().poll_state();
+        self.as_mut()
+            .notify("Cleared the in-memory log. Saved files are still available.");
     }
 }

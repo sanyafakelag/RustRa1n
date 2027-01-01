@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import org.rustra1n.ui 1.0
 
 Item {
@@ -37,31 +38,31 @@ Item {
             textFormat: Text.PlainText
         }
 
-        Rectangle {
+        AbstractButton {
+            id: copyAction
+            hoverEnabled: true
+            focusPolicy: Qt.StrongFocus
+            Accessible.name: "Copy " + root.label
             visible: root.copyable && !root.muted
-            width: 24
-            height: 22
-            radius: theme.radiusSm
-            color: copyArea.containsMouse ? theme.surfaceHover : "transparent"
-            border.color: copyArea.containsMouse ? theme.border : "transparent"
-            border.width: 1
+            implicitWidth: 30
+            implicitHeight: 28
+            background: Rectangle {
+                radius: theme.radiusSm
+                color: copyAction.hovered ? theme.surfaceHover : "transparent"
+                border.color: copyAction.visualFocus ? theme.accent : "transparent"
+                border.width: 2
+            }
 
             SvgIcon {
                 anchors.centerIn: parent
                 name: copiedTimer.running ? "check" : "copy"
-                size: 13
+                size: 16
                 color: copiedTimer.running ? theme.success : theme.textSecondary
             }
 
-            MouseArea {
-                id: copyArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    appWindow.copyText(root.value)
-                    copiedTimer.restart()
-                }
+            onClicked: {
+                appWindow.copyText(root.value)
+                copiedTimer.restart()
             }
 
             Timer {
@@ -77,6 +78,6 @@ Item {
         anchors.bottom: parent.bottom
         height: 1
         color: theme.border
-        opacity: 0.55
+        opacity: 0.36
     }
 }

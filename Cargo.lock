@@ -836,7 +836,7 @@ dependencies = [
 
 [[package]]
 name = "rustra1n-app"
-version = "0.3.0-alpha"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -851,7 +851,7 @@ dependencies = [
 
 [[package]]
 name = "rustra1n-core"
-version = "0.3.0-alpha"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "chrono",

@@ -8,9 +8,9 @@ Popup {
     property string deviceMode: "Disconnected"
     modal: true
     focus: true
-    padding: 22
+    padding: theme.dialogPadding
     anchors.centerIn: parent
-    width: Math.min(700, parent.width - 40)
+    width: Math.min(790, parent.width - 40)
     Overlay.modal: Rectangle {
         color: theme.overlayBg
     }
@@ -19,19 +19,19 @@ Popup {
             property: "opacity"
             from: 0
             to: 1
-            duration: 150
+            duration: theme.motion(150)
         }
         NumberAnimation {
             property: "scale"
             from: 0.96
             to: 1
-            duration: 180
+            duration: theme.motion(180)
             easing.type: Easing.OutCubic
         }
     }
     background: Rectangle {
         color: theme.surface
-        radius: 24
+        radius: theme.dialogRadius
     }
 
     property var phone: ({})
@@ -41,8 +41,9 @@ Popup {
     readonly property bool topKey: home && !product.startsWith("iPhone7,")
     readonly property string power: topKey ? "Top" : "Side"
     readonly property string secondary: volume ? "Volume Down" : "Home"
+    readonly property bool lost: !controller.device_connected
     readonly property bool paired: appWindow.matchesPhone(phone)
-    readonly property bool success: paired && (deviceMode === "DFU" || deviceMode === "Pwned DFU")
+    readonly property bool success: !lost && paired && (deviceMode === "DFU" || deviceMode === "Pwned DFU")
     readonly property bool linked: controller.operation_active && !!appWindow.guidedKey
     readonly property string stage: controller.operation_stage
     property int step: 0
@@ -76,6 +77,7 @@ Popup {
     }
     onLinkedChanged: if (!linked && visible && step > 0) phase(0)
     onSuccessChanged: if (success) phase(0)
+    onLostChanged: if (lost && !linked && step > 0) phase(5)
     Timer {
         interval: 40; repeat: true
         running: root.visible && root.step > 0 && root.step < 5 && !root.success
@@ -85,32 +87,38 @@ Popup {
         }
     }
     contentItem: ColumnLayout {
-        spacing: 14
-        Text { text: "DFU assistant"; color: theme.textPrimary; font.pixelSize: 26; font.weight: Font.DemiBold }
+        spacing: theme.dialogSpacing
         RowLayout {
-            Layout.fillWidth: true; spacing: 30
+            Text { text: "DFU assistant"; color: theme.textPrimary; font.pixelSize: 26; font.weight: Font.DemiBold }
+            Item { Layout.fillWidth: true }
+            StatusBadge {
+                text: root.success ? "DFU detected" : root.step > 0 && root.step < 5 ? "Step " + root.step + " of 4" : "USB setup"
+                tone: root.success ? "success" : "accent"
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 24
             Item {
-                Layout.preferredHeight: Math.min(290, appWindow.height * 0.44)
-                Layout.preferredWidth: 216
-                LegacyBezel { anchors.centerIn: frame; width: frame.paintedWidth; height: frame.paintedHeight; imageKey: root.phone.image || "" }
-                Image {
+                Layout.preferredHeight: Math.min(380, appWindow.height * 0.46)
+                Layout.preferredWidth: Math.min(250, root.width * 0.32)
+                DevicePortrait {
                     id: frame
-                    anchors.fill: parent; fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
-                    source: root.phone.image ? "qrc:/assets/devices/"+root.phone.image+".png" : ""
+                    anchors.fill: parent
+                    imageKey: root.phone.image || ""
                 }
                 Item {
                     width: frame.paintedWidth; height: frame.paintedHeight; anchors.centerIn: frame
-                    visible: frame.status === Image.Ready && !root.success && (root.home || root.volume)
+                    visible: frame.ready && !root.success && (root.home || root.volume)
                     Rectangle {
-                        visible: root.step === 2
-                        width: root.topKey ? 30 : 6; height: root.topKey ? 6 : 32
+                        visible: root.step === 2 && !root.lost
+                        width: root.topKey ? 34 : 9; height: root.topKey ? 9 : 34
                         x: root.topKey ? parent.width*0.76 : parent.width-2
                         y: root.topKey ? -3 : parent.height*0.21
-                        color: theme.accent; radius: 3; border.color: theme.surface
+                        color: theme.accent; radius: 3; border.color: theme.surface; border.width: 2
                     }
                     Rectangle {
-                        visible: root.step === 2 || root.step === 3
-                        width: root.volume ? 6 : 18; height: root.volume ? 24 : 18
+                        visible: !root.lost && (root.step === 2 || root.step === 3)
+                        width: root.volume ? 9 : 21; height: root.volume ? 26 : 21
                         x: root.volume ? -4 : (parent.width-width)/2
                         y: root.volume ? parent.height*0.29 : parent.height*0.945-height/2
                         color: theme.accent; border.color: theme.surface; radius: 9
@@ -119,14 +127,21 @@ Popup {
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 12
-                Text { text: root.phone.name || ""; color: theme.textSecondary; font.pixelSize: 15 }
+                Text {
+                    Layout.fillWidth: true
+                    text: appWindow.deviceCaption(root.phone)
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: theme.textSecondary
+                    font.pixelSize: 15
+                }
                 Item {
                     Layout.preferredWidth: 94; Layout.preferredHeight: 94
                     visible: !root.success && root.step > 0 && root.step < 5
                     Canvas {
                         id: dial
                         anchors.fill: parent
-                        property real fraction: root.remaining/root.duration
+                        property real fraction: (theme.reducedMotion ? Math.ceil(root.remaining) : root.remaining) / root.duration
                         onFractionChanged: requestPaint()
                         onPaint: {
                             const ctx=getContext("2d")
@@ -143,8 +158,8 @@ Popup {
                 }
                 Text {
                     Layout.fillWidth: true; wrapMode: Text.Wrap
-                    color: root.success ? theme.success : theme.textPrimary; font.pixelSize: 19; font.weight: Font.DemiBold
-                    text: root.success ? "DFU mode detected" : !root.home && !root.volume ? "Connect a supported device to see button instructions."
+                    color: root.lost ? theme.warning : root.success ? theme.success : theme.textPrimary; font.pixelSize: 19; font.weight: Font.DemiBold
+                    text: root.lost ? "USB connection lost" : root.success ? "DFU mode detected" : !root.home && !root.volume ? "Connect a supported device to see button instructions."
                         : root.step === 1 ? "Get ready"
                         : root.step === 2 ? "Hold " + root.power + " and " + root.secondary + " together"
                         : root.step === 3 ? "Release " + root.power + ". Keep holding " + root.secondary + "."
@@ -154,18 +169,26 @@ Popup {
                 }
                 Text {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; color: theme.textSecondary
-                    text: root.success ? "You can release the buttons." : "Keep USB connected. Only detection of this device confirms DFU."
+                    text: root.lost ? "Waiting for the same device to reconnect. If the connection stays down, check the USB cable."
+                        : root.success ? "Release both buttons. Your device is in DFU."
+                        : !root.paired ? "RustRa1n cannot verify the original device. Check its USB connection and ECID."
+                        : root.volume && root.deviceMode === "Normal" && !root.step ? "Start a guided session. When the backend requests Recovery, confirm the restart there."
+                        : "Keep USB connected. The timer only guides button presses."
                 }
             }
         }
         Text {
             visible: /^(iPhone1[12]|iPad1[12]),/.test(root.product)
             Layout.fillWidth: true; wrapMode: Text.Wrap; color: theme.warning
-            text: "A12/A13 requires separate Raspberry Pi Pico hardware for the backend’s Pwned DFU step. Standard DFU does not confirm that step."
+            text: "Some A12/A13 workflows also require Raspberry Pi Pico hardware. The backend checks that step separately."
         }
         RowLayout {
             Text { text: root.deviceMode; color: theme.textSecondary; Layout.fillWidth: true }
-            AppButton { text: root.success ? "Done" : "Cancel"; onClicked: root.close() }
+            AppButton {
+                text: root.success ? "Done" : root.linked ? "Hide guide" : "Cancel"
+                hint: root.linked ? "Close only the button guide. The session continues." : "Close the button guide."
+                onClicked: root.close()
+            }
             AppButton {
                 objectName: "dfuStart"
                 visible: !root.success && (root.home || root.volume) && (root.step === 0 || root.step === 5)

@@ -317,6 +317,20 @@ pub fn is_critical_stage_line(line: &str) -> bool {
 /// Classifies the current human-readable stage from real backend stdout/stderr lines.
 pub fn detect_stage(line: &str) -> Option<&'static str> {
     let l = strip_ansi(line).to_ascii_lowercase();
+    match l.trim() {
+        "device is pwned!" => return Some("Pwned DFU detected"),
+        "device has not pwned successfully" => return Some("Pwned DFU not detected"),
+        "device has not entered dfu mode successfully" => return Some("DFU not detected"),
+        "device is now in dfu mode!" | "the device has entered dfu successfully!" => return Some("DFU detected"),
+        "checking if this device is in pwned dfu already"
+        | "checking if this device has pwned successfully"
+        | "press enter to continue once device is pwned successfully and reconnected to the computer" => return Some("Waiting for Pwned DFU"),
+        "preparing firmware" | "preparing firmware..." => return Some("Preparing firmware"),
+        "preparing device" | "preparing device..." => return Some("Preparing device"),
+        "device should now boot" => return Some("Finalizing"),
+        "operation completed" | "operation completed!" => return Some("Operation completed"),
+        _ => {}
+    }
     if l.contains("put your device into recovery mode") || l.contains("once device is in recovery")
     {
         Some("Waiting for Recovery mode")
@@ -328,10 +342,6 @@ pub fn detect_stage(line: &str) -> Option<&'static str> {
         Some("Hold both buttons")
     } else if l.contains("release the power button now") {
         Some("Release power")
-    } else if l.contains("device is now in dfu mode!")
-        || l.contains("device has entered dfu successfully!")
-    {
-        Some("DFU detected")
     } else if l.contains("detecting device") || l.contains("trying recovery/dfu mode") {
         Some("Detecting device")
     } else if l.contains("checking firmware compatibility") {
@@ -352,10 +362,8 @@ pub fn detect_stage(line: &str) -> Option<&'static str> {
         Some("Verifying firmware checksum")
     } else if l.contains("put your device into dfu") || l.contains("checking for dfu devices") {
         Some("Entering DFU mode")
-    } else if l.contains("attempting to pwn")
-        || l.contains("checking if this device is in pwned dfu")
-    {
-        Some("Exploiting bootrom (pwndfu)")
+    } else if l.trim_start().starts_with("attempting to pwn") {
+        Some("Waiting for Pwned DFU")
     } else if l.contains("fetching shsh") || l.contains("tsschecker") {
         Some("Fetching SHSH blobs")
     } else if l.contains("making custom") || l.contains("creating custom") || l.contains("patching")
@@ -378,7 +386,7 @@ pub fn detect_stage(line: &str) -> Option<&'static str> {
         Some("Booting SSH Ramdisk")
     } else if l.contains("switching to development") || l.contains("switching to stable") {
         Some("Switching backend branch")
-    } else if l.contains("device should now boot") || l.contains("restore has completed") {
+    } else if l.contains("restore has finished") || l.contains("restore has completed") {
         Some("Finalizing")
     } else if l.contains("enter your user password when prompted") {
         Some("Awaiting privilege elevation")

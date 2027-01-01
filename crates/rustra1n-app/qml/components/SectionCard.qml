@@ -12,8 +12,6 @@ Rectangle {
     property bool headerBorder: false
 
     color: "transparent"
-    border.color: theme.border
-    border.width: 0
     radius: theme.radiusLg
     implicitHeight: outerLayout.implicitHeight + padding * 2
 
@@ -49,7 +47,8 @@ Rectangle {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.topMargin: 8
+                Layout.topMargin: 4
+                opacity: 0.55
                 height: 1
                 color: theme.border
                 visible: root.headerBorder

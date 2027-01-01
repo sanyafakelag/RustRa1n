@@ -31,6 +31,18 @@ bash crates/rustra1n-app/tests/ui-smoke.sh
 
 The smoke script uses Bash, Python 3, GNU timeout, cached Cargo dependencies and Qt's offscreen plugin. It prints a temporary directory containing test captures and logs. Use isolated mocks for device operations. Never run a real restore to demonstrate a fix.
 
+To compare both themes at three desktop scales, run the following from the workspace root. Each pass toggles the header and Settings switches and verifies the saved theme. The switch interaction test uses Qt Quick Test.
+
+```bash
+for scale in 1 1.25 1.5; do
+    for theme in dark light; do
+        QT_SCALE_FACTOR="$scale" RUSTRA1N_TEST_THEME="$theme" bash crates/rustra1n-app/tests/ui-smoke.sh || exit 1
+    done
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_SCALE_FACTOR="$scale" \
+        "$(qmake6 -query QT_INSTALL_BINS)/qmltestrunner" -input crates/rustra1n-app/tests/tst_switch.qml || exit 1
+done
+```
+
 For desktop changes, launch the release binary with the appropriate Qt plugin. Run each command separately and close the application before the next check.
 
 ```bash

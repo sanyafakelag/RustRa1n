@@ -19,11 +19,11 @@ Rectangle {
     implicitHeight: Math.max(82, innerCol.implicitHeight + 24)
     radius: theme.radiusLg
     color: dropArea.containsDrag ? theme.accentSoft : theme.surfaceAlt
-    border.width: 1
+    border.width: dropArea.containsDrag || filePath.length > 0 ? 1 : 0
     border.color: dropArea.containsDrag ? theme.accent : (filePath.length > 0 ? theme.borderStrong : theme.border)
 
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 100 } }
+    Behavior on color { ColorAnimation { duration: theme.motion(100) } }
+    Behavior on border.color { ColorAnimation { duration: theme.motion(100) } }
 
     DropArea {
         id: dropArea
@@ -119,6 +119,7 @@ Rectangle {
             AppButton {
                 visible: root.filePath.length > 0
                 iconName: "x"
+                hint: "Clear selected file"
                 variant: "ghost"
                 compact: true
                 onClicked: root.cleared()

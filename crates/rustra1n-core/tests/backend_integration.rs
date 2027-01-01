@@ -73,9 +73,13 @@ fn mock_backend_pty_interactive_flow() {
     mgr.send_input("n", false).unwrap();
 
     let finished = wait_until(Duration::from_secs(5), || {
-        mgr.snapshot().state == OperationState::Succeeded
+        mgr.snapshot().state == OperationState::BackendExited
     });
-    assert!(finished, "Expected Succeeded, got: {:?}", mgr.snapshot());
+    assert!(
+        finished,
+        "Expected normal backend exit, got: {:?}",
+        mgr.snapshot()
+    );
     assert_eq!(mgr.snapshot().exit_code, Some(0));
 
     let _ = std::fs::remove_dir_all(&dir);
@@ -145,7 +149,7 @@ fn critical_stage_blocks_accidental_interrupt() {
     assert!(mgr.send_input("\x03", false).is_err());
     mgr.send_input("done", false).unwrap();
     assert!(wait_until(Duration::from_secs(3), || !mgr.is_active()));
-    assert_eq!(mgr.snapshot().state, OperationState::Succeeded);
+    assert_eq!(mgr.snapshot().state, OperationState::BackendExited);
 }
 
 #[test]
@@ -222,7 +226,7 @@ fn password_input_is_not_logged() {
         .is_some()));
     mgr.send_input("mock-secret", false).unwrap();
     assert!(wait_until(Duration::from_secs(3), || !mgr.is_active()));
-    assert_eq!(mgr.snapshot().state, OperationState::Succeeded);
+    assert_eq!(mgr.snapshot().state, OperationState::BackendExited);
     assert!(!mgr.snapshot().output_buffer.contains("mock-secret"));
     assert!(!logger.format_all().contains("mock-secret"));
 }

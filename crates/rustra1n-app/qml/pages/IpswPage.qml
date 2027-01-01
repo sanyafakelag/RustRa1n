@@ -43,7 +43,7 @@ Flickable {
             }
             Item { Layout.fillWidth: true }
             AppButton {
-                text: "Rescan Folder"
+                text: "Rescan folder"
                 iconName: "refresh"
                 compact: true
                 onClicked: controller.scan_ipsw_folder()
@@ -57,7 +57,7 @@ Flickable {
             subtitle: "Reads BuildManifest.plist directly inside the ZIP without extracting the entire archive."
 
             FileDropZone {
-                title: "Target IPSW File"
+                title: "Target IPSW file"
                 filePath: controller.target_ipsw_path
                 metaText: controller.target_ipsw_meta
                 statusText: controller.target_ipsw_valid ? (controller.target_ipsw_version + " (" + controller.target_ipsw_build + ")") : (controller.target_ipsw_path.length > 0 ? "Invalid" : "")
@@ -71,7 +71,7 @@ Flickable {
                 visible: controller.target_ipsw_path.length > 0
                 spacing: 8
                 AppButton {
-                    text: "Compute checksums"
+                    text: controller.target_ipsw_hashes.startsWith("Computing") ? "Computing…" : "Compute checksums"
                     enabled: controller.target_ipsw_valid && !controller.target_ipsw_hashes.startsWith("Computing")
                     iconName: "shield"
                     compact: true
@@ -96,7 +96,7 @@ Flickable {
                 Layout.fillWidth: true
                 Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: controller.signing_text; textFormat: Text.PlainText; color: theme.textSecondary }
                 AppButton {
-                    text: "Check signing"
+                    text: controller.signing_text === "Checking…" ? "Checking…" : "Check signing"
                     iconName: "refresh"
                     enabled: controller.device_product_type !== "Unavailable" && controller.signing_text !== "Checking…"
                     onClicked: controller.query_signing()
@@ -107,7 +107,7 @@ Flickable {
         // Directory Library
         SectionCard {
             Layout.fillWidth: true
-            title: "Local IPSW Directory"
+            title: "Local IPSW folder"
             subtitle: controller.setting_ipsw_dir
 
             Text {

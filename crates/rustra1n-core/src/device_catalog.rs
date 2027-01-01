@@ -656,7 +656,7 @@ pub fn infer_form_factor(product_type: &str) -> DeviceFormFactor {
     }
 }
 
-/// Visual asset and exact screen aperture geometry for a real Apple device mockup PNG.
+/// Visual asset and approximate screen aperture geometry for a real Apple device mockup PNG.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceVisualSpec {
     pub image_key: String,
@@ -704,6 +704,15 @@ fn friendly_color_label(code: &str) -> Option<&'static str> {
     }
 }
 
+/// These entries provide portraits and labels only, never operation capabilities.
+pub(crate) fn visual_only_model(product: &str) -> Option<(&'static str, &'static str)> {
+    match product {
+        "iPhone15,2" => Some(("iPhone 14 Pro", "iphone14pro_black")),
+        "iPhone15,3" => Some(("iPhone 14 Pro Max", "iphone14promax_black")),
+        _ => None,
+    }
+}
+
 /// Resolves the exact local PNG image key and screen aperture coordinates for any Apple ProductType.
 /// Zero network requests; returns an empty key for unknown devices.
 pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> DeviceVisualSpec {
@@ -734,7 +743,7 @@ pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> De
     match pt {
         // iPhone 5s (A7)
         "iPhone6,1" | "iPhone6,2" => DeviceVisualSpec {
-            image_key: pick("iphone5s", &["spacegray", "silver"], "spacegray"),
+            image_key: pick("iphone5s", &["spacegray", "silver", "gold"], "spacegray"),
             enclosure_color,
             inset_top: 0.148,
             inset_right: 0.074,
@@ -770,7 +779,13 @@ pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> De
                 _ => "black",
             };
             DeviceVisualSpec {
-                image_key: format!("iphone8_{color}"),
+                image_key: if pt == "iPhone12,8" {
+                    format!("iphonese2_{color}")
+                } else if parsed_color == Some("gold") {
+                    "iphone8_gold".into()
+                } else {
+                    format!("iphone8_{color}")
+                },
                 enclosure_color,
                 inset_top: 0.1245,
                 inset_right: 0.0659,
@@ -784,6 +799,7 @@ pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> De
             let color = match parsed_color {
                 Some("silver") => "white",
                 Some("gold") => "gold",
+                Some("red") => "red",
                 _ => "black",
             };
             DeviceVisualSpec {
@@ -927,7 +943,11 @@ pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> De
                 "black"
             };
             DeviceVisualSpec {
-                image_key: format!("ipad_classic_{color}"),
+                image_key: if matches!(pt, "iPad4,1" | "iPad4,2" | "iPad4,3") {
+                    format!("ipadair_{color}")
+                } else {
+                    format!("ipadmini2_{color}")
+                },
                 enclosure_color,
                 inset_top: 0.088,
                 inset_right: 0.101,
@@ -939,7 +959,17 @@ pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> De
         // iPad mini 3/4/5, Air 2/3 (Touch ID)
         "iPad4,7" | "iPad4,8" | "iPad4,9" | "iPad5,1" | "iPad5,2" | "iPad5,3" | "iPad5,4"
         | "iPad11,1" | "iPad11,2" | "iPad11,3" | "iPad11,4" => DeviceVisualSpec {
-            image_key: pick("ipadair2", &["spacegray", "silver", "gold"], "spacegray"),
+            image_key: pick(
+                match pt {
+                    "iPad4,7" | "iPad4,8" | "iPad4,9" => "ipadmini3",
+                    "iPad5,1" | "iPad5,2" => "ipadmini4",
+                    "iPad11,1" | "iPad11,2" => "ipadmini5",
+                    "iPad11,3" | "iPad11,4" => "ipadair3",
+                    _ => "ipadair2",
+                },
+                &["spacegray", "silver", "gold"],
+                "spacegray",
+            ),
             enclosure_color,
             inset_top: 0.091,
             inset_right: 0.066,
@@ -969,7 +999,9 @@ pub fn resolve_device_visual(product_type: &str, color_code: Option<&str>) -> De
         },
         // A generic photograph would imply we identified an unknown model.
         _ => DeviceVisualSpec {
-            image_key: String::new(),
+            image_key: visual_only_model(pt)
+                .map(|(_, key)| key.to_owned())
+                .unwrap_or_default(),
             enclosure_color: None,
             inset_top: 0.03,
             inset_right: 0.06,
@@ -1011,4 +1043,46 @@ fn every_catalog_visual_is_bundled() {
             );
         }
     }
+}
+
+#[test]
+fn separate_front_designs_and_unknown_fallback() {
+    let ids = [
+        "iPhone6,1",
+        "iPhone7,1",
+        "iPhone7,2",
+        "iPhone10,1",
+        "iPhone10,2",
+        "iPhone12,8",
+        "iPhone10,3",
+        "iPhone11,2",
+        "iPhone11,4",
+        "iPhone11,8",
+        "iPhone12,1",
+        "iPhone12,3",
+        "iPhone12,5",
+        "iPhone15,2",
+        "iPhone15,3",
+        "iPod7,1",
+        "iPad4,1",
+        "iPad4,4",
+        "iPad4,7",
+        "iPad5,1",
+        "iPad5,3",
+        "iPad11,1",
+        "iPad11,3",
+        "iPad11,6",
+        "iPad12,1",
+    ];
+    let mut keys = std::collections::HashSet::new();
+    for id in ids {
+        let key = resolve_device_visual(id, None).image_key;
+        assert!(include_str!("../../rustra1n-app/assets/resources.qrc")
+            .contains(&format!("devices/{key}.png")));
+        assert!(keys.insert(key), "{id}");
+    }
+    assert!(lookup_device("iPhone15,2").is_none());
+    assert!(resolve_device_visual("iPhone 14 Pro", None)
+        .image_key
+        .is_empty());
 }

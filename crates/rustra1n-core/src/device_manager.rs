@@ -118,7 +118,9 @@ fn enrich_from_catalog(info: &mut DeviceInfo) {
             info.supports_mini4_ipados16 = entry.supports_mini4_ipados16;
             info.supports_touch6_ios13_14 = entry.supports_touch6_ios13_14;
         } else {
-            info.device_image_key.clear();
+            if let Some((name, _)) = crate::device_catalog::visual_only_model(pt) {
+                info.model_name = Some(name.to_owned());
+            }
             info.form_factor = infer_form_factor(pt);
             info.supported_by_surrealra1n = false;
             info.support_notes = format!("{pt} is not listed as supported in surrealra1n.");

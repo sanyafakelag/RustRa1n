@@ -33,6 +33,11 @@ pub fn run(url: &str) -> i32 {
             .set_organization_domain(&QString::from("org.rustra1n"));
     }
 
+    QGuiApplication::set_desktop_file_name(&QString::from("org.rustra1n.RustRa1n"));
+    if !bridge::qobject::apply_application_icon() {
+        eprintln!("RustRa1n could not load its embedded window icon.");
+    }
+
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine_pin) = engine.as_mut() {
         let _failure = engine_pin.as_mut().on_object_creation_failed(|_, _| {
