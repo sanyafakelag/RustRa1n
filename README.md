@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center"><strong>A better way to downgrade.</strong></p>
-<p align="center">A modern, Rust-powered graphical frontend for surrealra1n. Built for simplicity, designed for control.превет самраку</p>
+<p align="center">A modern, Rust-powered graphical frontend for surrealra1n. Built for simplicity, designed for control.</p>
 
 <p align="center">
   <a href="github/CHANGELOG.md"><img src="github/docs/assets/version.svg" alt="Version 0.4.2"></a>
@@ -160,3 +160,6 @@ See also [NOTICE](NOTICE) and [release notes](github/CHANGELOG.md).
 RustRa1n is an independent project with no affiliation with Apple. The upstream backend is maintained separately and can request elevated privileges, install packages or update its own files. Review each prompt and keep the GUI unprivileged. Never interrupt a restore or disconnect a device during a critical operation.
 
 Logs and screenshots may expose identifiers, paths and other private information. Review and redact them before sharing. A normal backend exit alone does not confirm the result on your device.
+
+
+самрак привет го калаба я твой фантан
