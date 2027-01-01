@@ -162,4 +162,5 @@ RustRa1n is an independent project with no affiliation with Apple. The upstream 
 Logs and screenshots may expose identifiers, paths and other private information. Review and redact them before sharing. A normal backend exit alone does not confirm the result on your device.
 
 
+## Shitpost
 самрак привет го калаба я твой фантан
