@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">RustRa1n — a raindrop with a gear rim and an R monogram</title>
+  <g id="mark">
+    <g fill="#5155a4">
+      <path d="M119 14Q128 3 137 14C163 46 217 98 217 150a89 89 0 1 1-178 0C39 98 93 46 119 14Z"/>
+      <path id="tooth" d="M114 234l4 14q1 4 5 4h10q4 0 5-4l4-14Z"/>
+      <use href="#tooth" transform="rotate(24 128 150)"/>
+      <use href="#tooth" transform="rotate(48 128 150)"/>
+      <use href="#tooth" transform="rotate(72 128 150)"/>
+      <use href="#tooth" transform="rotate(96 128 150)"/>
+      <use href="#tooth" transform="rotate(-24 128 150)"/>
+      <use href="#tooth" transform="rotate(-48 128 150)"/>
+      <use href="#tooth" transform="rotate(-72 128 150)"/>
+      <use href="#tooth" transform="rotate(-96 128 150)"/>
+    </g>
+    <circle cx="128" cy="150" r="70" fill="#e1e1ff"/>
+    <path fill="#363970" fill-rule="evenodd" d="M88 107h47c21 0 34 11 34 29q0 19-20 27l24 31h-29l-22-29h-6v29H93v-68h-5Zm28 19v21h18q12 0 12-11 0-10-12-10Z"/>
+    <path fill="#7ed8d2" d="M128 35q4 7 11 14a14 14 0 1 1-22 0q7-7 11-14Z"/>
+  </g>
+</svg>

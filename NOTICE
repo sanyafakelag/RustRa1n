@@ -1,0 +1,19 @@
+RustRa1n
+
+An independent native Qt 6 / QML desktop frontend for surrealra1n, built with Rust and CXX-Qt.
+Licensed under the Apache License, Version 2.0.
+
+Upstream backend project:
+  surrealra1n (https://github.com/pwnerblu/surrealra1n)
+  Copyright 2025, pwnerblu — Apache License, Version 2.0.
+
+RustRa1n does NOT rewrite, replace, or redistribute surrealra1n's exploits,
+firmware patchers, or boot chains. Users obtain surrealra1n separately.
+
+Material Symbols Rounded icons
+  Google, Apache License 2.0
+  https://github.com/google/material-design-icons
+
+Device mockups derived from pixelsign/html5-device-mockups
+  Copyright (c) 2017, Angelos Arnis, Tomi Hiltunen
+  MIT license and credits in crates/rustra1n-app/assets/devices/ATTRIBUTION.md

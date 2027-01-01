@@ -1,0 +1,18 @@
+# RustRa1n build artifacts
+/target
+
+# Local runtime state & logs
+*.log
+
+# Cloned backend workspace (if placed locally by user)
+/surrealra1n/
+/backups/
+
+/dist/
+
+/target/
+/backups/
+/dist/
+*.ipsw
+*.log
+.env

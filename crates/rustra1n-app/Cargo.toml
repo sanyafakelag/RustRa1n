@@ -1,0 +1,29 @@
+[package]
+name = "rustra1n-app"
+description = "Native Qt 6 / QML desktop frontend for surrealra1n built with Rust and CXX-Qt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "rustra1n"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+libc = "0.2"
+chrono.workspace = true
+cxx.workspace = true
+cxx-qt.workspace = true
+cxx-qt-lib.workspace = true
+rustra1n-core = { path = "../rustra1n-core", default-features = false }
+serde_json.workspace = true
+
+[build-dependencies]
+cxx-qt-build.workspace = true
+
+[features]
+default = ["libimobiledevice"]
+libimobiledevice = ["rustra1n-core/libimobiledevice"]

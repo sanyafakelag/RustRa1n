@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rustra1n-core",
+    "crates/rustra1n-app",
+]
+
+[workspace.package]
+version = "0.3.0-alpha"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["RustRa1n Contributors"]
+rust-version = "1.88"
+
+[workspace.dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+directories = "6.0"
+plist = "1.7"
+portable-pty = "0.9"
+regex = "1.11"
+rusb = "0.9"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha1 = "0.10"
+sha2 = "0.10"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+cxx = "1.0"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml", "qt_quickcontrols"] }
+cxx-qt-build = { version = "0.10", features = ["link_qt_object_files"] }
