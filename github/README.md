@@ -38,7 +38,25 @@ RustRa1n brings device identification, firmware checks and guided sessions into 
 
 ## Screenshots
 
-The [screenshot directory](docs/screenshots/README.md) is ready for captures from the running application. No screenshots are included yet.
+| Device overview | Tethered downgrade |
+| --- | --- |
+| ![Device overview](docs/screenshots/overview.png) | ![Tethered downgrade](docs/screenshots/downgrade.png) |
+
+| IPSW manager | Tethered boot |
+| --- | --- |
+| ![IPSW manager](docs/screenshots/ipsw.png) | ![Tethered boot](docs/screenshots/boot.png) |
+
+| Restore | USB diagnostics |
+| --- | --- |
+| ![Restore](docs/screenshots/restore.png) | ![USB diagnostics](docs/screenshots/diagnostics.png) |
+
+| Console | Settings |
+| --- | --- |
+| ![Console](docs/screenshots/console.png) | ![Settings](docs/screenshots/settings.png) |
+
+| Welcome screen | SSH ramdisk (macOS-only backend operation) |
+| --- | --- |
+| ![Welcome screen](docs/screenshots/welcome.png) | ![SSH ramdisk (macOS-only backend operation)](docs/screenshots/ramdisk.png) |
 
 ## Installation
 
